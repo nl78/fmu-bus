@@ -1,0 +1,225 @@
+# Plan: `fmu-bus`, a generated FMI-LS-BUS Bus Simulation FMU
+
+**Created**: 7 December 2026 — **Status**: plan, no step started — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
+**Reference**: FMI-LS-BUS 1.3 ([`v1.3.0-rc.1`](https://github.com/modelica/fmi-ls-bus/releases/tag/v1.3.0-rc.1), then the
+final 1.3.0)
+
+## Context
+
+The FMU Manipulation Toolbox assembles LS-BUS Network FMUs in its container and transports their bus operations
+(`docs/local/ls_bus_1_3.md` of the toolbox). Every Bus Simulation FMU it uses comes from `fmi-ls-bus-examples`: those demos
+transmit whole frames, do not simulate the protocols in detail (no arbitration timing, no schedule, no errors), and some
+only build on Windows. The FlexRay startup of the demos stops after a few cycles, and without a reference Bus Simulation
+nothing tells whether the demo or the importer is at fault.
+
+`fmu-bus` provides a **Bus Simulation FMU** (`isBusSimulationFMU="true"`) that simulates one network with its timing
+(baud rate, arbitration, collisions, errors), for the four bus types of LS-BUS 1.3. A Python generator builds the FMU
+from a JSON description of the network around a single C binary, like the toolbox builds its containers.
+
+Material available locally:
+
+- `~/Devel/fmi-ls-bus`: specification, headers (`headers/fmi3LsBus*.h`, 2-Clause BSD). The clone is at
+  `v1.3.0-alpha.1+2` (13 February 2026): to be updated to `v1.3.0-rc.1` at step 1.
+- `~/Devel/fmi-ls-bus-examples`: CAN and FlexRay Network FMUs and Bus Simulations (the LIN and Ethernet demos are on the
+  local branch `lin-ethernet`).
+- Toolbox: `tests/data/ls-bus` (CAN, `1.0.0-beta.1`), `tests/data/ls-bus-demos` (LIN, FlexRay, Ethernet), the container
+  (`fmucontainer`), `fmutool -check` (LS-BUS checker), `datalog2pcap` (native pcapng and `-lsbus` for the Wireshark
+  plugin `fmi_ls_bus.lua`).
+
+---
+
+## Decisions (validated with the user, 2026-12-07)
+
+| # | Subject | Decision |
+|---|---|---|
+| D1 | Location | Separate repository `~/Devel/fmu-bus`. The toolbox only uses it as a test or reference FMU. |
+| D2 | Bus types | CAN (Classical CAN, CAN FD, CAN XL), LIN, Ethernet, FlexRay. |
+| D3 | Fidelity | Full timed simulation from the first version of each bus: transmission time from the baud rate, arbitration, confirmations, errors, status and bus-off. |
+| D4 | Configuration | Generated on demand: a generator writes `modelDescription.xml`, the terminals and the runtime configuration around one binary. |
+| D5 | Languages | Runtime in C, generator in Python. |
+| D6 | Versions | FMI 3.0 only, LS-BUS 1.3 (`v1.3.0-rc.1`, then the final 1.3.0). |
+| D7 | Tx clocks | Time-based `countdown` Tx clocks: the FMU announces the time of its next delivery. The importer must handle variable communication steps (`canHandleVariableCommunicationStepSize="true"`). |
+| D8 | Order of the buses | CAN, LIN, Ethernet, FlexRay. |
+| D9 | Networks per FMU | One network, one bus type per generated FMU. |
+| D10 | Generator interface | Python package with a command line tool that reads a JSON description and writes the FMU. |
+| D11 | LS-BUS headers | Versioned copy of `headers/` of the release, with its original license (like the FMI headers of the toolbox). |
+| D12 | Platforms | Windows, Linux, macOS; one FMU holds the binaries of the three platforms. No CI for now. |
+| D13 | License | None for now (private repository). |
+| D14 | Validation | C unit tests (CTest) of the bus engines; integration in the toolbox container with the Network FMUs of `fmi-ls-bus-examples` and `tests/data/ls-bus*`; `fmutool -check`; pcapng captures (`datalog2pcap`) compared with expected traces. |
+| D15 | Errors | Both: errors that follow from the protocol are detected (LIN collisions, Ethernet `MEDIUM_BUSY`/`COLLISION` on a multidrop segment, missing CAN acknowledge when no other node is active), **and** errors injected through **one integer FMI input per network**: the error code applies to the next frame on the bus, whatever its sender. |
+| D16 | Ethernet topology | Segments only (point-to-point with 2 Bus Terminals, multidrop with more), one segment per FMU. No switch in the Bus Simulation: a switch stays in a Network FMU. |
+| D17 | FlexRay coldstart | No emulation of missing coldstart nodes: the startup always comes from coldstart Network FMUs. |
+| D18 | Notifications | `BusNotifications` (`Confirm`, status) and wake-up/sleep are supported for every bus. |
+| D19 | Plans | Plans live in `docs/local` of this repository; `CLAUDE.md` holds the rules of the toolbox. |
+
+---
+
+## Architecture (proposal, to be confirmed at step 1)
+
+```
+fmu-bus/
+  CMakeLists.txt            runtime build, one shared library per platform
+  include/fmi3/             FMI 3.0 headers (copy)
+  include/ls-bus/           LS-BUS 1.3 headers (copy, D11) + LICENSE
+  runtime/
+    fmi3.c                  FMI 3.0 Co-Simulation entry points, Event Mode, clocks
+    config.c/.h             reading of the runtime configuration (resources/)
+    scheduler.c/.h          time-ordered queue of pending deliveries, next clock tick
+    node.c/.h               per Bus Terminal state: Rx/Tx buffers, status, BusNotifications
+    can.c lin.c ethernet.c flexray.c   one engine per bus type, behind a common interface
+  generator/fmubus/         Python package: JSON schema, modelDescription.xml,
+                            terminalsAndIcons.xml, LS-BUS manifest, runtime configuration, packaging
+  tests/unit/               C unit tests of the engines, without FMI (CTest)
+  tests/generator/          pytest of the generator
+  tests/integration/        assemblies with the toolbox container, reference logs and captures
+  docs/                     user documentation
+```
+
+Principles:
+
+- The runtime is the same binary for every bus type and every number of nodes. At instantiation it reads a
+  configuration file in `resources/` written by the generator (bus type, nodes, value references, defaults, value
+  reference of the error input).
+- Per Bus Terminal: `Rx_Data`/`Tx_Data` binaries, an input `Rx_Clock` (triggered) and an output `Tx_Clock`
+  (`countdown`, D7). The FMU queues the operations it must deliver with their delivery time; the earliest one gives
+  the next `countdown` interval (`fmi3GetIntervalDecimal`).
+- Each engine consumes the operations received in Event Mode, updates its state, and schedules deliveries
+  (`Transmit` forwarded to the receivers, `Confirm`, `Arbitration Lost`, `Bus Error`, `Wakeup`...) using the
+  `fmi3LsBusUtil*.h` macros to build the operations.
+- The generator never duplicates the knowledge of the runtime: the variables it declares are the ones the runtime
+  configuration describes.
+
+---
+
+## Steps
+
+Each step ends with its tests and a prepared commit message.
+
+### Step 1 — Repository bootstrap
+
+- Update `~/Devel/fmi-ls-bus` to `v1.3.0-rc.1`; copy `headers/` and its license into `include/ls-bus/`, the FMI 3.0
+  headers into `include/fmi3/` (source and version to be agreed: copy from the toolbox or from `fmi-standard`).
+- CMake project building one shared library on macOS, Linux and Windows (naming of `binaries/<platform>/`
+  following FMI 3.0).
+- Python package skeleton `fmubus` (`pyproject.toml`, entry point of the command line tool), pytest set up.
+- `README.md` with the purpose and the build commands.
+
+**To decide with the user at the start of the step**: the confirmation of the architecture above; the name of the
+command (`fmubus`?); the minimum Python version; the layout of the runtime configuration file (text like the
+`container.txt` of the toolbox, or JSON parsed in C).
+
+### Step 2 — Runtime core
+
+- FMI 3.0 Co-Simulation with Event Mode (`hasEventMode`), `canHandleVariableCommunicationStepSize`, the lifecycle
+  (instantiate, initialization, step, event mode, terminate, reset, free), logging through the logger callback.
+- Reading of the runtime configuration; per-node buffers; scheduler of pending deliveries; `countdown` Tx clocks
+  (`fmi3GetIntervalDecimal`, `fmi3GetClock`, `fmi3SetClock`), `fmi3UpdateDiscreteStates`.
+- A temporary "ideal" engine that forwards every `Transmit` to every other node at the same time, to validate the
+  plumbing end to end before the real engines.
+- Unit tests of the scheduler (ordering, simultaneous deliveries, one tick per time instant).
+
+**To decide with the user at the start of the step**: the layout of the clocks (one `Tx_Clock` per Bus Terminal, as
+the demos do, or another one); `canGetAndSetFMUState`/`canSerializeFMUState` supported or not; the behavior when the
+size of an operation exceeds the buffer of a node.
+
+### Step 3 — Generator core
+
+- JSON description: bus type, list of nodes (Bus Terminal names), bus-level defaults (baud rates), options.
+  JSON schema shipped with the package, checked before generation with readable messages.
+- Generation of `modelDescription.xml` (variables, clocks, the error input of D15, the parameters of the
+  Configuration Terminal such as `BusNotifications` and `DeliveryOnBoundary`), `terminalsAndIcons/terminalsAndIcons.xml`
+  (Bus Terminals with `terminalKind="org.fmi-ls-bus.network-terminal"`, MIME types of the bus), the LS-BUS manifest
+  `extra/org.fmi-standard.fmi-ls-bus/fmi-ls-manifest.xml` (`isBusSimulationFMU="true"`), the runtime configuration, and packaging of
+  the binaries into the `.fmu`.
+- Tests: pytest of the generated files; `fmutool -check` of the toolbox passes on the generated FMU; the ideal engine
+  of step 2 runs in the toolbox container with the CAN nodes of `tests/data/ls-bus`.
+
+**To decide with the user at the start of the step**: the content of the JSON format (example to review together);
+how the generator finds the binaries (built tree, or prebuilt copies stored in the package).
+
+### Step 4 — CAN, CAN FD, CAN XL
+
+- `Configuration`: `CAN_BAUDRATE`, `CAN_FD_BAUDRATE`, `CAN_XL_BAUDRATE`, `ARBITRATION_LOST_BEHAVIOR`; derivation of
+  the controller type; default behavior when a node does not configure.
+- `Transmit` (0x10, 0x11, 0x12): transmission time computed from the frame length and the baud rates (arbitration
+  phase and data phase for FD with BRS and for XL); delivery to every other node after that time.
+- Arbitration of simultaneous transmissions by identifier, preferring nodes in `ERROR_ACTIVE`;
+  `BUFFER_AND_RETRANSMIT` (buffered, no `Arbitration Lost`) and `DISCARD_AND_NOTIFY` (`Arbitration Lost`).
+- `Confirm` when `BusNotifications` is true; no confirmation when every other node is `BUS_OFF`.
+- `Status` received from the nodes; no `Transmit` accepted from a `BUS_OFF` node.
+- `Bus Error` to every node (`Is Sender`, `Error Flag`): protocol errors (missing acknowledge, D15) and injected errors
+  (error input, D15).
+- `Wakeup` distributed to every node but the initiator.
+- Unit tests of each case of the sequence diagrams of the LS-BUS Implementer's Guide; integration with the CAN nodes
+  of `fmi-ls-bus-examples` and `tests/data/ls-bus` in the container; capture checked with `datalog2pcap`.
+
+**To decide with the user at the start of the step**: the model of the frame length (exact bit stuffing computed on
+the frame, or worst case, or no stuffing); the default baud rates; the encoding of the error input for CAN (values →
+`Bus Error` codes); the behavior when nodes configure different baud rates.
+
+### Step 5 — LIN
+
+- `Configuration`: `BAUDRATE`, `NODE_TYPE` (`LIN_COMMANDER`/`LIN_RESPONDER`), required before the first `Transmit`.
+- `Transmit` of the Header and of the Response (`Frame Part`), timing from the baud rate; `Confirm` with
+  `BusNotifications`.
+- Collisions (D15): headers → `IDENTIFIER_PARITY_ERROR`, responses → `CHECKSUM_ERROR`, notified to the nodes the
+  table of the error codes names; no collision resolution (forbidden by the specification). Missing response and
+  injected errors through the error input.
+- `Wakeup` distributed to every node but the initiator.
+- Unit tests; integration with `tests/data/ls-bus-demos/lin-node.fmu` (and the demos of the branch `lin-ethernet`).
+
+**To decide with the user at the start of the step**: the timing model of the header and of the response (break,
+sync, inter-byte space); the behavior when no `NODE_TYPE` was received, or when two commanders exist; the encoding of
+the error input for LIN.
+
+### Step 6 — Ethernet
+
+- One segment per FMU (D16): point-to-point with 2 Bus Terminals, multidrop beyond, grouped by a Segment Terminal
+  (`org.fmi-ls-bus.ethernet-segment-terminal`).
+- `Configuration`: required before transmitting; in multidrop the Bus Simulation supplies one `Configuration` to each
+  node instead of forwarding.
+- `Transmit`: transmission time from the configured speed; `Confirm` with `BusNotifications`; on a multidrop segment,
+  `MEDIUM_BUSY` when the medium is busy and `COLLISION` when transmissions overlap (D15).
+- MAC Merge sublayer: Verify/Respond, Express frames and continuation fragments forwarded with their timing.
+- Injected errors through the error input; `Wakeup` for the variants that support it.
+- Unit tests; integration with `tests/data/ls-bus-demos/ethernet-node.fmu`.
+
+**To decide with the user at the start of the step**: the criterion between `MEDIUM_BUSY` and `COLLISION` (the
+specification does not define the window in which a node "does not detect the ongoing transmission in time");
+whether the point-to-point segment forwards the `Configuration` of the partner or supplies its own; full duplex on
+point-to-point; the encoding of the error input for Ethernet.
+
+### Step 7 — FlexRay
+
+- `Configuration` of type `FLEXRAY_CONFIG` mandatory at the first Event Mode; compatibility check between nodes,
+  refusal of the simulation on incompatibility (the Bus Simulation then does not forward these operations).
+- Startup by the coldstart nodes (D17): `Symbol` `COLLISION_AVOIDANCE_SYMBOL` forwarded immediately, `Start
+  Communication` with `Start Time`.
+- Static segment (slots) and dynamic segment (minislots), channels A and B, `Cancel`, `Confirm`, `Bus Error`;
+  `DeliveryOnBoundary` parameter of the Configuration Terminal.
+- Wake-up through `Symbol` `WAKEUP_SYMBOL`; injected errors through the error input.
+- Unit tests; integration with `tests/data/ls-bus-demos/flexray-node*.fmu`; feed back to the open point of the toolbox
+  plan `ls_bus_1_3.md` (startup that stops after its first cycles).
+
+**To decide with the user at the start of the step**: `DeliveryOnBoundary` fixed by the generator or a structural
+parameter; the scope of the dynamic segment (minislot counting, latest transmission start); the encoding of the error
+input for FlexRay.
+
+### Step 8 — Cross-platform and robustness
+
+- Build and run the tests on Linux and Windows; generator test producing one FMU with the three platforms.
+- Reset/terminate, buffers at their limits, operations with invalid lengths (`Format Error`), logging levels.
+- Update to the final LS-BUS 1.3.0 if it is released by then (headers, behaviors).
+
+**To decide with the user at the start of the step**: how the binaries of the three platforms are gathered without
+CI (D12).
+
+### Step 9 — User documentation
+
+- `README.md` and `docs/`: installation, the command line tool, the JSON format with an example per bus, the FMI
+  interface of the generated FMU (variables, clocks, error input and its codes, parameters), the behavior simulated for
+  each bus and its limits (no Ethernet switch, no coldstart emulation), how to use it with the toolbox container.
+- Move this plan to `docs/local/done`.
+
+**To decide with the user at the start of the step**: the format of the documentation (Markdown in the repository,
+or mkdocs like the toolbox).
