@@ -1,0 +1,56 @@
+# fmu-bus: runtime of the FMI-LS-BUS Bus Simulation FMU.
+#
+# Build:  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
+# Tests:  ctest --test-dir build
+cmake_minimum_required(VERSION 3.16)
+project(fmu_bus C)
+
+set(CMAKE_C_STANDARD 11)          # static_assert of the LS-BUS headers
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+include(CTest)
+
+set(FMU_BUS_INCLUDE_DIRS
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/fmi3
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/ls-bus
+    ${CMAKE_CURRENT_SOURCE_DIR}/runtime
+)
+
+# fmu_bus_flags: compilation settings shared by the runtime and its tests.
+add_library(fmu_bus_flags INTERFACE)
+target_include_directories(fmu_bus_flags INTERFACE ${FMU_BUS_INCLUDE_DIRS})
+if(MSVC)
+    target_compile_options(fmu_bus_flags INTERFACE /W4)
+    target_compile_definitions(fmu_bus_flags INTERFACE _CRT_SECURE_NO_WARNINGS)
+else()
+    target_compile_options(fmu_bus_flags INTERFACE -Wall -Wextra)
+endif()
+
+# -----------------------------------------------------------------------------
+# fmu_bus: the shared library embedded in the generated FMUs. The generator
+# renames it after the modelIdentifier of the FMU.
+# -----------------------------------------------------------------------------
+set(FMU_BUS_SOURCES
+    runtime/fmi3.c
+)
+
+add_library(fmu_bus SHARED ${FMU_BUS_SOURCES})
+target_link_libraries(fmu_bus PRIVATE fmu_bus_flags)
+set_target_properties(fmu_bus PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
+
+# -----------------------------------------------------------------------------
+# Native tests: the sources of the runtime compiled again with the tests, so
+# that the internal functions can be called (the shared library exports only
+# the FMI API).
+# -----------------------------------------------------------------------------
+if(BUILD_TESTING)
+    add_executable(fmu_bus_tests
+        ${FMU_BUS_SOURCES}
+        tests/unit/test.h
+        tests/unit/test_main.c
+        tests/unit/test_headers.c
+    )
+    target_link_libraries(fmu_bus_tests PRIVATE fmu_bus_flags)
+    add_test(NAME fmu_bus_tests COMMAND fmu_bus_tests)
+endif()

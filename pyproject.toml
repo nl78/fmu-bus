@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fmu-bus"
+version = "0.1.0"
+description = "Generator of FMI-LS-BUS Bus Simulation FMUs (CAN, LIN, Ethernet, FlexRay)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+fmu-bus = "fmu_bus.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["fmu_bus*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/generator"]

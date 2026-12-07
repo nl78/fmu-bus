@@ -1,6 +1,6 @@
 # Plan: `fmu-bus`, a generated FMI-LS-BUS Bus Simulation FMU
 
-**Created**: 7 December 2026 — **Status**: plan, no step started — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
+**Created**: 7 December 2026 — **Status**: step 1 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
 **Reference**: FMI-LS-BUS 1.3 ([`v1.3.0-rc.1`](https://github.com/modelica/fmi-ls-bus/releases/tag/v1.3.0-rc.1), then the
 final 1.3.0)
 
@@ -67,7 +67,7 @@ fmu-bus/
     scheduler.c/.h          time-ordered queue of pending deliveries, next clock tick
     node.c/.h               per Bus Terminal state: Rx/Tx buffers, status, BusNotifications
     can.c lin.c ethernet.c flexray.c   one engine per bus type, behind a common interface
-  generator/fmubus/         Python package: JSON schema, modelDescription.xml,
+  fmu_bus/                  Python package: JSON schema, modelDescription.xml,
                             terminalsAndIcons.xml, LS-BUS manifest, runtime configuration, packaging
   tests/unit/               C unit tests of the engines, without FMI (CTest)
   tests/generator/          pytest of the generator
@@ -96,6 +96,13 @@ Principles:
 Each step ends with its tests and a prepared commit message.
 
 ### Step 1 — Repository bootstrap
+
+**Done.** Decisions (validated with the user, 2026-12-07): architecture confirmed, but the Python package sits at the
+root (`fmu_bus/`, no `generator/` folder); package `fmu-bus`, module `fmu_bus`, command `fmu-bus`; Python >= 3.10; runtime
+configuration in a plain text file read in C, like the `container.txt` of the toolbox; headers copied from local
+copies: FMI 3.0 from the toolbox (`fmu_manipulation_toolbox/resources/fmi`), LS-BUS from `~/Devel/fmi-ls-bus` checked
+out on the tag `v1.3.0-rc.1` (`684c3a4`, fetched from `modelica/fmi-ls-bus`). Found on the way: the LS-BUS headers use
+`static_assert`, so the runtime is built as C11, not C99.
 
 - Update `~/Devel/fmi-ls-bus` to `v1.3.0-rc.1`; copy `headers/` and its license into `include/ls-bus/`, the FMI 3.0
   headers into `include/fmi3/` (source and version to be agreed: copy from the toolbox or from `fmi-standard`).
