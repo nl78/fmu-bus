@@ -1,0 +1,272 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "fmi3Functions.h"
+#include "fmi3LsBus.h"
+
+#include "test.h"
+
+/*
+ * The runtime driven through its FMI API, as an importer does, with the ideal engine (tests/unit/data/ideal):
+ * Node 1 (VR 0-3), Node2 (VR 4-7), Node3 (VR 8-11, Tx_Data of 16 bytes), error input VR 100.
+ */
+
+#define RESOURCES   TEST_DATA_DIR "/ideal/"
+#define TOKEN       "{test-ideal}"
+
+typedef struct {
+    int     errors;
+    int     warnings;
+    char    last[1024];
+} log_t;
+
+
+static void log_message(fmi3InstanceEnvironment environment, fmi3Status status, fmi3String category,
+                        fmi3String message) {
+    log_t *log = environment;
+
+    (void)category;
+    if (status == fmi3Error)
+        log->errors += 1;
+    if (status == fmi3Warning)
+        log->warnings += 1;
+    snprintf(log->last, sizeof(log->last), "%s", message);
+}
+
+
+static fmi3Instance instantiate(log_t *log, const char *token, fmi3Boolean event_mode_used) {
+    memset(log, 0, sizeof(*log));
+    return fmi3InstantiateCoSimulation("bus", token, RESOURCES, fmi3False, fmi3False, event_mode_used, fmi3False,
+                                       NULL, 0, log, log_message, NULL);
+}
+
+
+static int update_discrete_states(fmi3Instance instance) {
+    fmi3Boolean need_update, terminate, nominals, values, next_defined;
+    fmi3Float64 next;
+
+    return fmi3UpdateDiscreteStates(instance, &need_update, &terminate, &nominals, &values, &next_defined, &next)
+           != fmi3OK;
+}
+
+
+static int initialize(fmi3Instance instance) {
+    if (fmi3EnterInitializationMode(instance, fmi3False, 0.0, 0.0, fmi3False, 0.0) != fmi3OK)
+        return 1;
+    if (fmi3ExitInitializationMode(instance) != fmi3OK)   /* to the Event Mode */
+        return 1;
+    if (update_discrete_states(instance))
+        return 1;
+    return fmi3EnterStepMode(instance) != fmi3OK;
+}
+
+
+static int step_to_event(fmi3Instance instance, double from, double to) {
+    fmi3Boolean event_needed, terminate, early_return;
+    fmi3Float64 last;
+
+    if (fmi3DoStep(instance, from, to - from, fmi3True, &event_needed, &terminate, &early_return, &last) != fmi3OK)
+        return 1;
+    return fmi3EnterEventMode(instance) != fmi3OK;
+}
+
+
+/* An operation of 12 bytes: header and 4 bytes of payload. */
+static void make_operation(unsigned char *buffer, fmi3UInt32 op_code, const char *payload) {
+    fmi3LsBusOperationHeader header;
+
+    header.opCode = op_code;
+    header.length = 12;
+    memcpy(buffer, &header, sizeof(header));
+    memcpy(buffer + sizeof(header), payload, 4);
+}
+
+
+static int set_rx(fmi3Instance instance, fmi3ValueReference vr_clock, fmi3ValueReference vr_data,
+                  const unsigned char *data, size_t size) {
+    const fmi3Clock active = fmi3ClockActive;
+    const fmi3Binary value = data;
+
+    if (fmi3SetClock(instance, &vr_clock, 1, &active) != fmi3OK)
+        return 1;
+    return fmi3SetBinary(instance, &vr_data, 1, &size, &value, 1) != fmi3OK;
+}
+
+
+static int get_interval(fmi3Instance instance, fmi3ValueReference vr, double *interval,
+                        fmi3IntervalQualifier *qualifier) {
+    return fmi3GetIntervalDecimal(instance, &vr, 1, interval, qualifier) != fmi3OK;
+}
+
+
+static fmi3Status get_tx(fmi3Instance instance, fmi3ValueReference vr_clock, fmi3ValueReference vr_data,
+                         fmi3Binary *data, size_t *size) {
+    const fmi3Clock active = fmi3ClockActive;
+
+    if (fmi3SetClock(instance, &vr_clock, 1, &active) != fmi3OK)
+        return fmi3Error;
+    return fmi3GetBinary(instance, &vr_data, 1, size, data, 1);
+}
+
+
+int test_bus_instantiate(void) {
+    log_t log;
+    fmi3Instance instance;
+
+    TEST_ASSERT(instantiate(&log, "{other}", fmi3True) == NULL);
+    TEST_ASSERT(strstr(log.last, "instantiationToken") != NULL);
+    TEST_ASSERT(instantiate(&log, TOKEN, fmi3False) == NULL);
+    TEST_ASSERT(strstr(log.last, "eventModeUsed") != NULL);
+    TEST_ASSERT(fmi3InstantiateModelExchange("bus", TOKEN, RESOURCES, fmi3False, fmi3False, &log, log_message) == NULL);
+
+    instance = instantiate(&log, TOKEN, fmi3True);
+    TEST_ASSERT(instance != NULL);
+    TEST_ASSERT_EQUAL_INT(0, log.errors);
+    fmi3FreeInstance(instance);
+    return 0;
+}
+
+
+/* Node 1 transmits at 0.1 s: the ideal bus announces a tick at once on the Tx_Clock of the others. */
+int test_bus_ideal_delivery(void) {
+    log_t log;
+    fmi3Instance instance = instantiate(&log, TOKEN, fmi3True);
+    unsigned char operation[12];
+    fmi3Binary data;
+    size_t size;
+    double interval;
+    fmi3IntervalQualifier qualifier;
+
+    TEST_ASSERT(instance != NULL);
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 7, &interval, &qualifier));
+    TEST_ASSERT_EQUAL_INT(fmi3IntervalNotYetKnown, qualifier);
+
+    TEST_ASSERT_EQUAL_INT(0, step_to_event(instance, 0.0, 0.1));
+    make_operation(operation, 0x10, "abcd");
+    TEST_ASSERT_EQUAL_INT(0, set_rx(instance, 1, 0, operation, sizeof(operation)));
+    TEST_ASSERT_EQUAL_INT(0, update_discrete_states(instance));
+
+    TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 3, &interval, &qualifier));        /* not to the sender */
+    TEST_ASSERT_EQUAL_INT(fmi3IntervalNotYetKnown, qualifier);
+    TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 7, &interval, &qualifier));
+    TEST_ASSERT_EQUAL_INT(fmi3IntervalChanged, qualifier);
+    TEST_ASSERT(interval == 0.0);
+    TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 7, &interval, &qualifier));
+    TEST_ASSERT_EQUAL_INT(fmi3IntervalUnchanged, qualifier);
+    TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 11, &interval, &qualifier));
+    TEST_ASSERT_EQUAL_INT(fmi3IntervalChanged, qualifier);
+
+    /* Next super-dense time instant: the Tx_Clock of Node2 ticks */
+    TEST_ASSERT_EQUAL_INT(fmi3OK, get_tx(instance, 7, 6, &data, &size));
+    TEST_ASSERT_EQUAL_INT(sizeof(operation), size);
+    TEST_ASSERT(memcmp(data, operation, size) == 0);
+    TEST_ASSERT_EQUAL_INT(fmi3OK, get_tx(instance, 11, 10, &data, &size));
+    TEST_ASSERT_EQUAL_INT(sizeof(operation), size);
+    TEST_ASSERT_EQUAL_INT(0, update_discrete_states(instance));
+
+    /* Delivered: nothing more to announce, and Tx_Data is empty once its clock is inactive */
+    TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 7, &interval, &qualifier));
+    TEST_ASSERT_EQUAL_INT(fmi3IntervalNotYetKnown, qualifier);
+    {
+        const fmi3ValueReference vr = 6;
+        TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3GetBinary(instance, &vr, 1, &size, &data, 1));
+        TEST_ASSERT_EQUAL_INT(0, size);
+    }
+
+    TEST_ASSERT_EQUAL_INT(0, log.errors);
+    TEST_ASSERT_EQUAL_INT(0, log.warnings);
+    fmi3FreeInstance(instance);
+    return 0;
+}
+
+
+/* A truncated operation is answered by a Format Error to its sender, holding its bytes. */
+int test_bus_format_error(void) {
+    log_t log;
+    fmi3Instance instance = instantiate(&log, TOKEN, fmi3True);
+    unsigned char operation[12];
+    fmi3LsBusOperationFormatError error;
+    fmi3Binary data;
+    size_t size;
+    double interval;
+    fmi3IntervalQualifier qualifier;
+
+    TEST_ASSERT(instance != NULL);
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(0, step_to_event(instance, 0.0, 0.1));
+    make_operation(operation, 0x10, "abcd");
+    TEST_ASSERT_EQUAL_INT(0, set_rx(instance, 5, 4, operation, 10));      /* 10 of the 12 bytes */
+    TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 7, &interval, &qualifier));
+    TEST_ASSERT_EQUAL_INT(fmi3IntervalChanged, qualifier);
+    TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 3, &interval, &qualifier));
+    TEST_ASSERT_EQUAL_INT(fmi3IntervalNotYetKnown, qualifier);            /* nothing forwarded */
+    TEST_ASSERT_EQUAL_INT(0, update_discrete_states(instance));
+
+    TEST_ASSERT_EQUAL_INT(fmi3OK, get_tx(instance, 7, 6, &data, &size));
+    TEST_ASSERT_EQUAL_INT(sizeof(error) + 10, size);
+    memcpy(&error, data, sizeof(error));
+    TEST_ASSERT_EQUAL_INT(FMI3_LS_BUS_OP_FORMAT_ERROR, error.header.opCode);
+    TEST_ASSERT_EQUAL_INT(sizeof(error) + 10, error.header.length);
+    TEST_ASSERT_EQUAL_INT(10, error.dataLength);
+    TEST_ASSERT(memcmp(data + sizeof(error), operation, 10) == 0);
+    TEST_ASSERT_EQUAL_INT(1, log.warnings);
+
+    fmi3FreeInstance(instance);
+    return 0;
+}
+
+
+/* Two operations of 12 bytes for Node3 in the same tick do not fit in its Tx_Data of 16 bytes. */
+int test_bus_tx_overflow(void) {
+    log_t log;
+    fmi3Instance instance = instantiate(&log, TOKEN, fmi3True);
+    unsigned char operations[24];
+    fmi3Binary data;
+    size_t size;
+
+    TEST_ASSERT(instance != NULL);
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(0, step_to_event(instance, 0.0, 0.1));
+    make_operation(operations, 0x10, "abcd");
+    make_operation(operations + 12, 0x10, "efgh");
+    TEST_ASSERT_EQUAL_INT(0, set_rx(instance, 1, 0, operations, sizeof(operations)));
+    TEST_ASSERT_EQUAL_INT(0, update_discrete_states(instance));
+
+    TEST_ASSERT_EQUAL_INT(fmi3OK, get_tx(instance, 7, 6, &data, &size));
+    TEST_ASSERT_EQUAL_INT(24, size);
+    TEST_ASSERT_EQUAL_INT(fmi3Error, get_tx(instance, 11, 10, &data, &size));
+    TEST_ASSERT(strstr(log.last, "maxSize 16") != NULL);
+
+    fmi3FreeInstance(instance);
+    return 0;
+}
+
+
+int test_bus_reset(void) {
+    log_t log;
+    fmi3Instance instance = instantiate(&log, TOKEN, fmi3True);
+    unsigned char operation[12];
+    const fmi3ValueReference vr_error = 100;
+    fmi3Int32 value = 3;
+    double interval;
+    fmi3IntervalQualifier qualifier;
+
+    TEST_ASSERT(instance != NULL);
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(0, step_to_event(instance, 0.0, 0.1));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3SetInt32(instance, &vr_error, 1, &value, 1));
+    make_operation(operation, 0x10, "abcd");
+    TEST_ASSERT_EQUAL_INT(0, set_rx(instance, 1, 0, operation, sizeof(operation)));
+    TEST_ASSERT_EQUAL_INT(0, update_discrete_states(instance));
+
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3Reset(instance));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3GetInt32(instance, &vr_error, 1, &value, 1));
+    TEST_ASSERT_EQUAL_INT(0, value);
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 7, &interval, &qualifier));
+    TEST_ASSERT_EQUAL_INT(fmi3IntervalNotYetKnown, qualifier);       /* the pending delivery is gone */
+
+    fmi3FreeInstance(instance);
+    return 0;
+}

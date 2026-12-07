@@ -13,6 +13,16 @@ static const struct {
 } tests[] = {
     { "headers_version",    test_headers_version },
     { "headers_ls_bus",     test_headers_ls_bus },
+    { "scheduler_order",    test_scheduler_order },
+    { "scheduler_overflow", test_scheduler_overflow },
+    { "scheduler_timers",   test_scheduler_timers },
+    { "config_read",        test_config_read },
+    { "config_malformed",   test_config_malformed },
+    { "bus_instantiate",    test_bus_instantiate },
+    { "bus_ideal_delivery", test_bus_ideal_delivery },
+    { "bus_format_error",   test_bus_format_error },
+    { "bus_tx_overflow",    test_bus_tx_overflow },
+    { "bus_reset",          test_bus_reset },
 };
 
 

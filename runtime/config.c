@@ -1,0 +1,323 @@
+#include <errno.h>
+#include <locale.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "config.h"
+
+/*
+ * Reading of resources/fmu_bus.txt. The lines starting with '#' are comments, but the first one: "# Version <N>".
+ *
+ *   # Version 1
+ *   <instantiationToken>
+ *   <bus type>
+ *   <VR of the error input, or -1>
+ *   <NB parameters>
+ *   <NAME> <VALUE>                                                     (NB lines)
+ *   <NB Bus Terminals>
+ *   <VR Rx_Data> <VR Rx_Clock> <VR Tx_Data> <VR Tx_Clock> <maxSize Rx_Data> <maxSize Tx_Data> <NAME>   (NB lines)
+ */
+
+typedef struct {
+    const logger_t      *logger;
+    FILE                *fp;
+    char                *line;
+    size_t              line_size;
+    unsigned int        line_number;
+} reader_t;
+
+
+static char *string_copy(const char *text) {
+    const size_t size = strlen(text) + 1;
+    char *copy = malloc(size);
+
+    if (copy)
+        memcpy(copy, text, size);
+    return copy;
+}
+
+
+/* Next line, whatever its length, without its end of line. Return 0, or -1 at the end of the file or on error. */
+static int read_raw_line(reader_t *reader) {
+    size_t len = 0;
+
+    reader->line[0] = '\0';
+    while (fgets(reader->line + len, (int)(reader->line_size - len), reader->fp)) {
+        len += strlen(reader->line + len);
+        if (reader->line[len - 1] == '\n')
+            break;
+        if (len + 1 < reader->line_size)     /* last line, without '\n' */
+            break;
+
+        char *line = realloc(reader->line, 2 * reader->line_size);
+        if (!line)
+            return -1;
+        reader->line = line;
+        reader->line_size *= 2;
+    }
+    if (len == 0)
+        return -1;
+    reader->line_number += 1;
+
+    if (reader->line[len - 1] == '\n')
+        reader->line[--len] = '\0';
+    if (len > 0 && reader->line[len - 1] == '\r')    /* file written on Windows */
+        reader->line[--len] = '\0';
+
+    return 0;
+}
+
+
+static int read_line(reader_t *reader) {
+    do {
+        if (read_raw_line(reader))
+            return -1;
+    } while (reader->line[0] == '#');
+
+    return 0;
+}
+
+
+static int reader_error(reader_t *reader, const char *message) {
+    const logger_t *logger = reader->logger;
+
+    if (reader->line_number)
+        LOGGER_ERROR("%s: line #%u: %s", CONFIG_FILENAME, reader->line_number, message);
+    else
+        LOGGER_ERROR("%s: %s", CONFIG_FILENAME, message);
+    return -1;
+}
+
+
+static int parse_vr(const char *text, fmi3ValueReference *vr, char **end) {
+    long long value;
+
+    errno = 0;
+    value = strtoll(text, end, 10);
+    if (errno || *end == text)
+        return -1;
+    if (value == -1) {
+        *vr = CONFIG_NO_VR;
+        return 0;
+    }
+    if (value < 0 || value > 0xFFFFFFFFLL)
+        return -1;
+    *vr = (fmi3ValueReference)value;
+    return 0;
+}
+
+
+static int parse_size(const char *text, size_t *size, char **end) {
+    unsigned long long value;
+
+    while (*text == ' ')
+        text += 1;
+    if (*text == '-')
+        return -1;
+    errno = 0;
+    value = strtoull(text, end, 10);
+    if (errno || *end == text)
+        return -1;
+    *size = (size_t)value;
+    return 0;
+}
+
+
+static int read_parameter(reader_t *reader, config_parameter_t *parameter) {
+    char *separator;
+
+    if (read_line(reader))
+        return reader_error(reader, "missing parameter.");
+    separator = strchr(reader->line, ' ');
+    if (!separator || separator == reader->line || separator[1] == '\0')
+        return reader_error(reader, "expected '<NAME> <VALUE>'.");
+    *separator = '\0';
+
+    parameter->name = string_copy(reader->line);
+    parameter->value = string_copy(separator + 1);
+    if (!parameter->name || !parameter->value)
+        return reader_error(reader, "cannot allocate memory.");
+    return 0;
+}
+
+
+static int read_node(reader_t *reader, config_node_t *node) {
+    char *text;
+
+    if (read_line(reader))
+        return reader_error(reader, "missing Bus Terminal.");
+    text = reader->line;
+    if (parse_vr(text, &node->vr_rx_data, &text) ||
+        parse_vr(text, &node->vr_rx_clock, &text) ||
+        parse_vr(text, &node->vr_tx_data, &text) ||
+        parse_vr(text, &node->vr_tx_clock, &text) ||
+        parse_size(text, &node->max_size_rx, &text) ||
+        parse_size(text, &node->max_size_tx, &text) ||
+        *text != ' ' || text[1] == '\0')
+        return reader_error(reader, "expected '<VR Rx_Data> <VR Rx_Clock> <VR Tx_Data> <VR Tx_Clock> "
+                                    "<maxSize Rx_Data> <maxSize Tx_Data> <NAME>'.");
+    if (node->vr_rx_data == CONFIG_NO_VR || node->vr_rx_clock == CONFIG_NO_VR ||
+        node->vr_tx_data == CONFIG_NO_VR || node->vr_tx_clock == CONFIG_NO_VR)
+        return reader_error(reader, "every variable of a Bus Terminal needs a value reference.");
+
+    node->name = string_copy(text + 1);
+    if (!node->name)
+        return reader_error(reader, "cannot allocate memory.");
+    return 0;
+}
+
+
+static int read_count(reader_t *reader, size_t *count, const char *what) {
+    char *end;
+
+    if (read_line(reader) || parse_size(reader->line, count, &end) || *end != '\0') {
+        char message[128];
+        snprintf(message, sizeof(message), "expected the number of %s.", what);
+        return reader_error(reader, message);
+    }
+    return 0;
+}
+
+
+static int read_config(reader_t *reader, config_t *config) {
+    int version;
+    char *end;
+
+    if (read_raw_line(reader) || sscanf(reader->line, "# Version %d", &version) != 1)
+        return reader_error(reader, "missing '# Version <N>'.");
+    if (version != CONFIG_VERSION) {
+        char message[128];
+        snprintf(message, sizeof(message), "version %d is not supported (expected %d).", version, CONFIG_VERSION);
+        return reader_error(reader, message);
+    }
+
+    if (read_line(reader) || !(config->token = string_copy(reader->line)))
+        return reader_error(reader, "missing instantiation token.");
+    if (read_line(reader) || reader->line[0] == '\0' || !(config->bus_type = string_copy(reader->line)))
+        return reader_error(reader, "missing bus type.");
+    if (read_line(reader) || parse_vr(reader->line, &config->vr_error, &end) || *end != '\0')
+        return reader_error(reader, "expected the value reference of the error input, or -1.");
+
+    if (read_count(reader, &config->nb_parameters, "parameters"))
+        return -1;
+    if (config->nb_parameters) {
+        config->parameters = calloc(config->nb_parameters, sizeof(*config->parameters));
+        if (!config->parameters)
+            return reader_error(reader, "cannot allocate memory.");
+        for (size_t i = 0; i < config->nb_parameters; i += 1) {
+            if (read_parameter(reader, &config->parameters[i]))
+                return -1;
+        }
+    }
+
+    if (read_count(reader, &config->nb_nodes, "Bus Terminals"))
+        return -1;
+    if (config->nb_nodes == 0)
+        return reader_error(reader, "a bus needs at least one Bus Terminal.");
+    config->nodes = calloc(config->nb_nodes, sizeof(*config->nodes));
+    if (!config->nodes)
+        return reader_error(reader, "cannot allocate memory.");
+    for (size_t i = 0; i < config->nb_nodes; i += 1) {
+        if (read_node(reader, &config->nodes[i]))
+            return -1;
+    }
+
+    return 0;
+}
+
+
+int config_read(config_t *config, const logger_t *logger, const char *path) {
+    reader_t reader;
+    int status;
+
+    memset(config, 0, sizeof(*config));
+    memset(&reader, 0, sizeof(reader));
+    reader.logger = logger;
+
+    reader.fp = fopen(path, "rt");
+    if (!reader.fp) {
+        LOGGER_ERROR("Cannot open '%s'.", path);
+        return -1;
+    }
+    reader.line_size = 256;
+    reader.line = malloc(reader.line_size);
+    if (!reader.line) {
+        fclose(reader.fp);
+        return reader_error(&reader, "cannot allocate memory.");
+    }
+
+    status = read_config(&reader, config);
+
+    free(reader.line);
+    fclose(reader.fp);
+    if (status)
+        config_free(config);
+    return status;
+}
+
+
+int config_read_file(config_t *config, const logger_t *logger, const char *dirname) {
+    const size_t len = strlen(dirname);
+    char *path = malloc(len + sizeof(CONFIG_FILENAME) + 2);
+    int status;
+
+    if (!path) {
+        LOGGER_ERROR("Cannot allocate memory.");
+        return -1;
+    }
+    memcpy(path, dirname, len);
+    path[len] = '\0';
+    if (len > 0 && path[len - 1] != '/' && path[len - 1] != '\\')
+        strcat(path, "/");
+    strcat(path, CONFIG_FILENAME);
+
+    status = config_read(config, logger, path);
+    free(path);
+    return status;
+}
+
+
+void config_free(config_t *config) {
+    free(config->token);
+    free(config->bus_type);
+    for (size_t i = 0; config->parameters && i < config->nb_parameters; i += 1) {
+        free(config->parameters[i].name);
+        free(config->parameters[i].value);
+    }
+    free(config->parameters);
+    for (size_t i = 0; config->nodes && i < config->nb_nodes; i += 1)
+        free(config->nodes[i].name);
+    free(config->nodes);
+    memset(config, 0, sizeof(*config));
+}
+
+
+const char *config_parameter(const config_t *config, const char *name) {
+    for (size_t i = 0; i < config->nb_parameters; i += 1) {
+        if (strcmp(config->parameters[i].name, name) == 0)
+            return config->parameters[i].value;
+    }
+    return NULL;
+}
+
+
+/* The file uses a decimal dot, whereas strtod() uses the decimal point of the locale of the host, which an FMU must
+   not change (FMI-3 §2.2.1): the text is converted on its way to it. */
+int config_parse_double(const char *text, double *value) {
+    const char point = localeconv()->decimal_point[0];
+    char buffer[64];
+    char *end;
+    size_t len = strlen(text);
+
+    if (len == 0 || len >= sizeof(buffer))
+        return -1;
+    for (size_t i = 0; i <= len; i += 1)
+        buffer[i] = (text[i] == '.') ? point : text[i];
+
+    errno = 0;
+    *value = strtod(buffer, &end);
+    if (errno || *end != '\0')
+        return -1;
+    return 0;
+}

@@ -1,0 +1,81 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "config.h"
+
+#include "test.h"
+
+/*
+ * Reading of resources/fmu_bus.txt.
+ */
+
+static int write_file(const char *path, const char *content) {
+    FILE *fp = fopen(path, "wt");
+
+    if (!fp)
+        return -1;
+    fputs(content, fp);
+    fclose(fp);
+    return 0;
+}
+
+
+int test_config_read(void) {
+    config_t config;
+    double value;
+
+    TEST_ASSERT_EQUAL_INT(0, config_read_file(&config, NULL, TEST_DATA_DIR "/ideal"));
+    TEST_ASSERT(strcmp(config.token, "{test-ideal}") == 0);
+    TEST_ASSERT(strcmp(config.bus_type, "IDEAL") == 0);
+    TEST_ASSERT_EQUAL_INT(100, config.vr_error);
+    TEST_ASSERT_EQUAL_INT(3, config.nb_nodes);
+    TEST_ASSERT(strcmp(config.nodes[0].name, "Node 1") == 0);     /* the name ends the line: it may hold spaces */
+    TEST_ASSERT_EQUAL_INT(11, config.nodes[2].vr_tx_clock);
+    TEST_ASSERT_EQUAL_INT(16, config.nodes[2].max_size_tx);
+    TEST_ASSERT(config_parameter(&config, "MISSING") == NULL);
+    TEST_ASSERT_EQUAL_INT(0, config_parse_double(config_parameter(&config, "SOME_PARAMETER"), &value));
+    TEST_ASSERT(value == 1.5);
+
+    config_free(&config);
+    return 0;
+}
+
+
+int test_config_malformed(void) {
+    static const char *const contents[] = {
+        "",                                                                     /* empty */
+        "# Version 2\n{t}\nIDEAL\n-1\n0\n1\n0 1 2 3 8 8 N\n",                  /* unknown version */
+        "# Version 1\n{t}\nIDEAL\n-1\n1\nNOVALUE\n1\n0 1 2 3 8 8 N\n",         /* parameter without value */
+        "# Version 1\n{t}\nIDEAL\n-1\n0\n0\n",                                  /* no Bus Terminal */
+        "# Version 1\n{t}\nIDEAL\n-1\n0\n2\n0 1 2 3 8 8 N\n",                  /* missing Bus Terminal */
+        "# Version 1\n{t}\nIDEAL\n-1\n0\n1\n0 1 2 3 8 N\n",                    /* missing maxSize */
+        "# Version 1\n{t}\nIDEAL\n-1\n0\n1\n0 -1 2 3 8 8 N\n",                 /* missing value reference */
+        "# Version 1\n{t}\nIDEAL\n-1\n0\n1\n0 1 2 3 -8 8 N\n",                 /* negative maxSize */
+        "# Version 1\n{t}\nIDEAL\nX\n0\n1\n0 1 2 3 8 8 N\n",                   /* error input */
+    };
+    const char *path = TEST_BINARY_DIR "/malformed_fmu_bus.txt";
+
+    for (size_t i = 0; i < sizeof(contents) / sizeof(contents[0]); i += 1) {
+        config_t config;
+
+        TEST_ASSERT_EQUAL_INT(0, write_file(path, contents[i]));
+        if (config_read(&config, NULL, path) != -1) {
+            fprintf(stderr, "content #%zu was accepted\n", i);
+            config_free(&config);
+            return 1;
+        }
+    }
+
+    /* Windows end of lines and comments between the lines */
+    {
+        config_t config;
+
+        TEST_ASSERT_EQUAL_INT(0, write_file(path, "# Version 1\r\n# token\r\n{t}\r\nIDEAL\r\n-1\r\n0\r\n1\r\n"
+                                                  "# nodes\r\n0 1 2 3 8 8 N\r\n"));
+        TEST_ASSERT_EQUAL_INT(0, config_read(&config, NULL, path));
+        TEST_ASSERT(strcmp(config.nodes[0].name, "N") == 0);
+        TEST_ASSERT(config.vr_error == CONFIG_NO_VR);
+        config_free(&config);
+    }
+    return 0;
+}

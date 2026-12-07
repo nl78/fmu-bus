@@ -32,7 +32,13 @@ endif()
 # renames it after the modelIdentifier of the FMU.
 # -----------------------------------------------------------------------------
 set(FMU_BUS_SOURCES
+    runtime/bus.c           runtime/bus.h
+    runtime/config.c        runtime/config.h
+    runtime/engine.c        runtime/engine.h
+    runtime/engine_ideal.c
     runtime/fmi3.c
+    runtime/logger.c        runtime/logger.h
+    runtime/scheduler.c     runtime/scheduler.h
 )
 
 add_library(fmu_bus SHARED ${FMU_BUS_SOURCES})
@@ -50,7 +56,14 @@ if(BUILD_TESTING)
         tests/unit/test.h
         tests/unit/test_main.c
         tests/unit/test_headers.c
+        tests/unit/test_scheduler.c
+        tests/unit/test_config.c
+        tests/unit/test_bus.c
     )
     target_link_libraries(fmu_bus_tests PRIVATE fmu_bus_flags)
+    target_compile_definitions(fmu_bus_tests PRIVATE
+        TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/data"
+        TEST_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+    )
     add_test(NAME fmu_bus_tests COMMAND fmu_bus_tests)
 endif()

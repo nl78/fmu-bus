@@ -1,6 +1,6 @@
 # Plan: `fmu-bus`, a generated FMI-LS-BUS Bus Simulation FMU
 
-**Created**: 7 December 2026 — **Status**: step 1 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
+**Created**: 7 December 2026 — **Status**: steps 1-2 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
 **Reference**: FMI-LS-BUS 1.3 ([`v1.3.0-rc.1`](https://github.com/modelica/fmi-ls-bus/releases/tag/v1.3.0-rc.1), then the
 final 1.3.0)
 
@@ -116,6 +116,35 @@ command (`fmubus`?); the minimum Python version; the layout of the runtime confi
 `container.txt` of the toolbox, or JSON parsed in C).
 
 ### Step 2 — Runtime core
+
+**Done.** Decisions (validated with the user, 2026-12-07): one countdown `Tx_Clock` per Bus Terminal; no FMU state
+(`canGetAndSetFMUState` and `canSerializeFMUState` false); `maxSize` of `Tx_Data` set by the JSON description (default
+2048), and an operation set that exceeds it is an error (`fmi3Error`, logged).
+
+Implemented:
+
+- `runtime/config.c`: `resources/fmu_bus.txt`, version 1 (token, bus type, VR of the error input, engine parameters as
+  `<NAME> <VALUE>`, one line per Bus Terminal ending with its name).
+- `runtime/scheduler.c`: one time-ordered queue of deliveries per Bus Terminal, one queue of engine timers, tolerance of
+  1e-10 s between two times of the same instant. A timer is attached to a Bus Terminal, whose `Tx_Clock` ticks at that
+  time (with an empty `Tx_Data` when nothing is due): an engine can thus make the bus enter Event Mode at the end of a
+  transmission.
+- `runtime/bus.c`: lazy processing before any output is read (timers due, then the operations of the `Rx_Data` set
+  while their `Rx_Clock` was active); interval of the countdown `Tx_Clock` (`fmi3IntervalChanged` when the earliest
+  delivery or timer differs from the announced tick, `fmi3IntervalUnchanged`, `fmi3IntervalNotYetKnown`); an announced
+  tick cannot be withdrawn and may tick with an empty `Tx_Data`; corrupt operations (truncated, invalid length, or
+  refused by the engine) are answered with a `Format Error` to their sender; warnings when a `Tx_Clock` ticks without
+  an announced tick, or when a step goes past an announced tick.
+- `runtime/engine.h`: interface of the engines (`create`, `destroy`, `receive`, `timer`), and `engine_ideal.c`, which
+  forwards every operation to every other Bus Terminal at the same time.
+- `runtime/fmi3.c`: the 75 functions of `fmi3Functions.h` are exported; Co-Simulation only, `eventModeUsed` required
+  (the countdown clocks tick in Event Mode), the other interface types and capabilities answer `fmi3Error`.
+- Native tests: scheduler, configuration (including malformed files), scenarios through the FMI API (delivery,
+  Format Error, overflow of `Tx_Data`, reset).
+
+Found on the way: an importer that ticks a `Tx_Clock` without having read its interval is reported by a warning (the
+first version of the delivery test did so). Whether the ideal engine stays available in the generated FMUs (for
+tests, or as a "lightweight" bus) is left to step 3.
 
 - FMI 3.0 Co-Simulation with Event Mode (`hasEventMode`), `canHandleVariableCommunicationStepSize`, the lifecycle
   (instantiate, initialization, step, event mode, terminate, reset, free), logging through the logger callback.

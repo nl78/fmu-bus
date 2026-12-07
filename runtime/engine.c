@@ -1,0 +1,16 @@
+#include <string.h>
+
+#include "engine.h"
+
+static const engine_t *const engines[] = {
+    &engine_ideal,
+};
+
+
+const engine_t *engine_find(const char *name) {
+    for (size_t i = 0; i < sizeof(engines) / sizeof(engines[0]); i += 1) {
+        if (strcmp(engines[i]->name, name) == 0)
+            return engines[i];
+    }
+    return NULL;
+}
