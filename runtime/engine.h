@@ -31,5 +31,6 @@ typedef struct engine_s {
 extern const engine_t *engine_find(const char *name);
 
 extern const engine_t engine_ideal;
+extern const engine_t engine_can;
 
 #endif

@@ -50,5 +50,19 @@ extern int test_bus_ideal_delivery(void);
 extern int test_bus_format_error(void);
 extern int test_bus_tx_overflow(void);
 extern int test_bus_reset(void);
+extern int test_can_frame_classical(void);
+extern int test_can_frame_fd(void);
+extern int test_can_frame_rules(void);
+extern int test_can_transmission(void);
+extern int test_can_arbitration_buffer(void);
+extern int test_can_arbitration_discard(void);
+extern int test_can_bus_busy(void);
+extern int test_can_arbitration_same_instant(void);
+extern int test_can_injected_error(void);
+extern int test_can_ack_error(void);
+extern int test_can_incompatible_baudrates(void);
+extern int test_can_configured_baudrate(void);
+extern int test_can_wakeup_and_format_error(void);
+extern int test_can_without_notifications(void);
 
 #endif

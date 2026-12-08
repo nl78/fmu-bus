@@ -88,6 +88,11 @@ int bus_timer(bus_t *bus, size_t node, double time, int id) {
 }
 
 
+void bus_cancel_timer(bus_t *bus, int id) {
+    timer_queue_remove(&bus->timers, id);
+}
+
+
 int bus_parameter_double(const bus_t *bus, const char *name, double default_value, double *value) {
     const logger_t *logger = &bus->logger;
     const char *text = config_parameter(&bus->config, name);

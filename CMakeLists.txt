@@ -33,8 +33,10 @@ endif()
 # -----------------------------------------------------------------------------
 set(FMU_BUS_SOURCES
     runtime/bus.c           runtime/bus.h
+    runtime/can_frame.c     runtime/can_frame.h
     runtime/config.c        runtime/config.h
     runtime/engine.c        runtime/engine.h
+    runtime/engine_can.c
     runtime/engine_ideal.c
     runtime/fmi3.c
     runtime/logger.c        runtime/logger.h
@@ -87,6 +89,9 @@ if(BUILD_TESTING)
         tests/unit/test_scheduler.c
         tests/unit/test_config.c
         tests/unit/test_bus.c
+        tests/unit/test_can_frame.c
+        tests/unit/test_can.c
+        tests/unit/importer.c   tests/unit/importer.h
     )
     target_link_libraries(fmu_bus_tests PRIVATE fmu_bus_flags)
     target_compile_definitions(fmu_bus_tests PRIVATE

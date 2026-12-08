@@ -1,6 +1,6 @@
 # Plan: `fmu-bus`, a generated FMI-LS-BUS Bus Simulation FMU
 
-**Created**: 7 December 2026 — **Status**: steps 1-3 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
+**Created**: 7 December 2026 — **Status**: steps 1-4 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
 **Reference**: FMI-LS-BUS 1.3 ([`v1.3.0-rc.1`](https://github.com/modelica/fmi-ls-bus/releases/tag/v1.3.0-rc.1), then the
 final 1.3.0)
 
@@ -218,6 +218,50 @@ container connects them anyway. The binaries in `fmu_bus/resources/` are not ver
 how the generator finds the binaries (built tree, or prebuilt copies stored in the package).
 
 ### Step 4 — CAN, CAN FD, CAN XL
+
+**Done.** Decisions (validated with the user, 2026-12-08):
+
+- Transmission time with the exact bit stuffing of the frame (CRC-15 computed for Classical CAN; fixed stuff bits of
+  the CRC field of CAN FD; arbitration and data phases with BRS; CAN XL from its frame format).
+- A frame sent while the bus is busy waits for the end of the frame and the intermission (3 bits), then takes part in
+  the arbitration with the other waiting frames; Arbitration Lost only for the losers of an arbitration.
+- Nodes that configure different baud rates: simulation error (`fmi3Error`).
+- `ErrorInjection` = LS-BUS error code (1 `BIT_ERROR` to 6 `BROKEN_ERROR_FRAME`), applied once to the next frame when its
+  value changes; 0 = none; other values are ignored with a warning.
+- Default bit rates: `CAN_BAUDRATE` 500 kbit/s, `CAN_FD_BAUDRATE` 2 Mbit/s, `CAN_XL_BAUDRATE` 10 Mbit/s (JSON parameters).
+- Default arbitration lost behavior: `BUFFER_AND_RETRANSMIT` (forced when the bus sends no notification).
+- Error flags by error code: `BIT_ERROR` and `ACK_ERROR` are detected by the sender (`PRIMARY_ERROR_FLAG`), the others by
+  the first other node that is not `BUS_OFF`; `Is Sender` is set for the sender only.
+- After a Bus Error the frame is lost (no delivery, no Confirm): the Network FMU retransmits it if it wants to.
+
+Implemented (`runtime/can_frame.c`, `runtime/engine_can.c`), following the sequence diagrams of the LS-BUS
+Implementer's Guide (§4.1.3, read on 2026-12-08): at the end of the frame (end of EOF), the frame is delivered to the
+other Bus Terminals and confirmed to its sender, and the losers that use `DISCARD_AND_NOTIFY` get their Arbitration Lost;
+the next arbitration starts after the intermission. Nodes in `ERROR_PASSIVE` lose against nodes in `ERROR_ACTIVE`.
+A frame that arrives in the time instant where an arbitration starts takes part in it (the arbitration is done again).
+`Configuration` and `Status` are not forwarded; a `BUS_OFF` node gets no new frame onto the bus (its waiting frames
+are dropped), and when no other node can acknowledge, the frame gets an `ACK_ERROR`. `Wakeup` goes to every other
+node. Malformed operations (lengths, booleans, data length of the frame type, identifier range) get a Format Error.
+
+Tests: frame lengths against an independent reference (frames as strings of bits); scenarios through a minimal test
+importer (`tests/unit/importer.c`): transmission, arbitration with buffer and with discard, bus busy, arbitration done
+again in the same instant, injected error used once, `ACK_ERROR` with the other nodes `BUS_OFF`, incompatible and
+configured baud rates, wake-up, Format Error, bus without notifications. Integration: the CAN bus in the toolbox
+container with `node1.fmu`/`node2.fmu` of `tests/data/ls-bus` (100 kbit/s configured by the nodes): every frame is
+received, the second frame of the same instant follows the first after the intermission (0.30083 s, 0.30169 s); the
+`datalog2pcap` capture shows the frames and Confirms at these times in Wireshark.
+
+Limits, found on the way:
+- CAN XL: the bits of the phase switching fields (ADS, DAS) are counted once, at the rate of the phase they lead to,
+  and the format was modelled without ISO 11898-1:2024 at hand: to be checked against the standard. An extended
+  identifier in a CAN XL frame is arbitrated as in Classical CAN.
+- The error frame itself is not simulated: the Bus Error is delivered at the end of the frame and the bus is idle
+  after the intermission. The suspend transmission time of `ERROR_PASSIVE` nodes is reduced to their lower priority.
+- Each Bus Terminal sends its frames in their order of arrival (no internal priority among the frames of one node).
+- Two nodes that transmit the same arbitration field are serialized, with a warning (the demo nodes of the toolbox
+  do so).
+- The MIME type of the nodes of `tests/data/ls-bus` (`1.0.0-beta.1`) differs from the one of the generated FMU (`1.0.0`):
+  the toolbox container warns, and connects them.
 
 - `Configuration`: `CAN_BAUDRATE`, `CAN_FD_BAUDRATE`, `CAN_XL_BAUDRATE`, `ARBITRATION_LOST_BEHAVIOR`; derivation of
   the controller type; default behavior when a node does not configure.

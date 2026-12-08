@@ -36,7 +36,7 @@ def test_max_size_of_the_bus():
     ({"network": None}, "network: None is not one of"),
     ({"busNotifications": True}, "busNotifications: the IDEAL bus sends no bus notification."),
     ({"parameters": {"CAN_BAUDRATE": 500000}}, "parameters/CAN_BAUDRATE: unknown parameter of the IDEAL bus"),
-    ({"bus": "CAN"}, "bus: the bus type CAN is not implemented yet."),
+    ({"bus": "LIN"}, "bus: the bus type LIN is not implemented yet."),
 ])
 def test_invalid(changes, message):
     with pytest.raises(DescriptionError) as error:
@@ -64,3 +64,16 @@ def test_load_errors(tmp_path):
 def test_canonical_ignores_the_form_of_the_nodes():
     assert parse(ideal(nodes=["A"])).canonical() == parse(ideal(nodes=[{"name": "A"}])).canonical()
     assert parse(ideal(nodes=["A"])).canonical() != parse(ideal(nodes=["B"])).canonical()
+
+
+def test_can():
+    description = parse({"name": "Can", "bus": "CAN", "parameters": {"CAN_BAUDRATE": 250000}, "nodes": ["A", "B"]})
+    assert description.bus_notifications is True
+    assert description.mime_type == MIME_TYPES["CAN"]
+    assert description.parameters == {"CAN_BAUDRATE": 250000}
+    with pytest.raises(DescriptionError, match="expected a int"):
+        parse({"name": "Can", "bus": "CAN", "parameters": {"CAN_BAUDRATE": 1.5}, "nodes": ["A"]})
+    with pytest.raises(DescriptionError, match="lower than 1"):
+        parse({"name": "Can", "bus": "CAN", "parameters": {"CAN_BAUDRATE": 0}, "nodes": ["A"]})
+    with pytest.raises(DescriptionError, match="only the IDEAL bus takes a network"):
+        parse({"name": "Can", "bus": "CAN", "network": "CAN", "nodes": ["A"]})

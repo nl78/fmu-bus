@@ -40,22 +40,27 @@ def test_checker(tmp_path):
     assert "No error against FMI-LS-BUS." in output
 
 
-def test_container_ideal_can(tmp_path, monkeypatch):
-    """Two CAN nodes linked through the ideal bus: every frame sent by one is received by the other."""
+def can_bus(directory: Path, name="bus") -> Path:
+    description = parse({"name": "CanBus", "bus": "CAN", "nodes": ["Node1", "Node2"]})
+    return generate(description, directory / f"{name}.fmu")
+
+
+def simulate_with_can_nodes(directory: Path, monkeypatch, make_bus) -> list:
+    """Container of the bus and of node1.fmu, node2.fmu of the toolbox, simulated for 2 s: the messages logged."""
     nodes = TOOLBOX_DATA / "ls-bus"
     if not (nodes / "node1.fmu").is_file():
         pytest.skip(f"no Network FMU in {nodes}")
     for node in ("node1.fmu", "node2.fmu"):
-        shutil.copy(nodes / node, tmp_path)
-    ideal_can(tmp_path)
-    (tmp_path / "bus+nodes.json").write_text(json.dumps({
+        shutil.copy(nodes / node, directory)
+    make_bus(directory)
+    (directory / "bus+nodes.json").write_text(json.dumps({
         "name": "bus+nodes.fmu",
         "fmu": ["bus.fmu", "node1.fmu", "node2.fmu"],
         "link": [["node1.fmu", "CanChannel", "bus.fmu", "Node1"], ["node2.fmu", "CanChannel", "bus.fmu", "Node2"]],
         "sequential": True,
         "step_size": 0.1,
     }))
-    monkeypatch.chdir(tmp_path)
+    monkeypatch.chdir(directory)
 
     from fmu_manipulation_toolbox.assembly import Assembly
     Assembly("bus+nodes.json").make_fmu(fmi_version=3)
@@ -64,9 +69,31 @@ def test_container_ideal_can(tmp_path, monkeypatch):
     fmpy.simulate_fmu("bus+nodes.fmu", step_size=0.1, stop_time=2, output_interval=0.1, debug_logging=True,
                       logger=lambda *args: messages.append(       # FMI 3: (environment, status, category, message)
                           (args[-3], args[-1].decode() if isinstance(args[-1], bytes) else args[-1])))
+    return messages
+
+
+def assert_frames_received(messages):
     log = "\n".join(message for _, message in messages)
     for sender, receiver in (("node1.fmu", "node2.fmu"), ("node2.fmu", "node1.fmu")):
         sent = log.count(f"{sender}: Transmitting CAN frame")
         assert sent > 0
         assert log.count(f"{receiver}: Received CAN frame") == sent
+
+
+def test_container_can(tmp_path, monkeypatch):
+    """The CAN bus between two nodes that transmit the same ID at the same time: the frames go one after the other,
+    at the bit rate the nodes configure (100 kbit/s)."""
+    messages = simulate_with_can_nodes(tmp_path, monkeypatch, can_bus)
+    assert_frames_received(messages)
+    warnings = [message for status, message in messages if status in (1, 3, 4) and message.startswith("bus.fmu: ")]
+    assert warnings and all("transmit the same arbitration field (ID 0x1)" in message for message in warnings)
+    log = "\n".join(message for _, message in messages)
+    assert "bus.fmu: t=0.30083 s: delivery of 20 bytes to 'Node2' at 0.30083 s." in log
+    assert "bus.fmu: t=0.30169 s: delivery of 20 bytes to 'Node1' at 0.30169 s." in log
+
+
+def test_container_ideal_can(tmp_path, monkeypatch):
+    """Two CAN nodes linked through the ideal bus: every frame sent by one is received by the other."""
+    messages = simulate_with_can_nodes(tmp_path, monkeypatch, ideal_can)
+    assert_frames_received(messages)
     assert "bus.fmu: " not in "\n".join(message for status, message in messages if status in (1, 3, 4))

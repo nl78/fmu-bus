@@ -112,3 +112,9 @@ def test_cli(tmp_path, capsys):
         pytest.skip("the runtime is not installed in the package (cmake --install)")
     assert main([str(tmp_path / "bus.json"), "-o", str(output)]) == 0
     assert output.is_file()
+
+
+def test_can_configuration():
+    can = parse({"name": "Can", "bus": "CAN", "parameters": {"CAN_BAUDRATE": 250000}, "nodes": ["A"]})
+    data = [line for line in runtime_configuration(can, "{t}").decode().splitlines() if not line.startswith("#")]
+    assert data == ["{t}", "CAN", "1", "1", "1", "CAN_BAUDRATE 250000", "1", "10 11 12 13 14 2048 2048 A"]

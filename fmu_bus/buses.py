@@ -31,7 +31,12 @@ class BusType:
 
 BUS_TYPES = {
     "IDEAL": BusType("IDEAL", implemented=True, error_input=False, notifications=False),
-    "CAN": BusType("CAN", implemented=False, error_input=True, notifications=True),
+    "CAN": BusType("CAN", implemented=True, error_input=True, notifications=True, parameters={
+        "CAN_BAUDRATE": Parameter(int, 1, "Default bit rate of Classical CAN and of the arbitration phase, in bit/s "
+                                          "(500000)."),
+        "CAN_FD_BAUDRATE": Parameter(int, 1, "Default bit rate of the data phase of CAN FD, in bit/s (2000000)."),
+        "CAN_XL_BAUDRATE": Parameter(int, 1, "Default bit rate of the data phase of CAN XL, in bit/s (10000000)."),
+    }),
     "LIN": BusType("LIN", implemented=False, error_input=True, notifications=True),
     "ETHERNET": BusType("ETHERNET", implemented=False, error_input=True, notifications=True),
     "FLEXRAY": BusType("FLEXRAY", implemented=False, error_input=True, notifications=True),

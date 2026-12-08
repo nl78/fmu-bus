@@ -23,6 +23,20 @@ static const struct {
     { "bus_format_error",   test_bus_format_error },
     { "bus_tx_overflow",    test_bus_tx_overflow },
     { "bus_reset",          test_bus_reset },
+    { "can_frame_classical", test_can_frame_classical },
+    { "can_frame_fd", test_can_frame_fd },
+    { "can_frame_rules", test_can_frame_rules },
+    { "can_transmission", test_can_transmission },
+    { "can_arbitration_buffer", test_can_arbitration_buffer },
+    { "can_arbitration_discard", test_can_arbitration_discard },
+    { "can_bus_busy", test_can_bus_busy },
+    { "can_arbitration_same_instant", test_can_arbitration_same_instant },
+    { "can_injected_error", test_can_injected_error },
+    { "can_ack_error", test_can_ack_error },
+    { "can_incompatible_baudrates", test_can_incompatible_baudrates },
+    { "can_configured_baudrate", test_can_configured_baudrate },
+    { "can_wakeup_and_format_error", test_can_wakeup_and_format_error },
+    { "can_without_notifications", test_can_without_notifications },
 };
 
 

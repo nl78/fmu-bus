@@ -90,6 +90,7 @@ static inline fmi3Int32 bus_error_input(const bus_t *bus) { return bus->error_in
 static inline bool bus_notifications(const bus_t *bus) { return bus->config.bus_notifications; }
 extern int bus_deliver(bus_t *bus, size_t node, double time, const void *operation, size_t size);
 extern int bus_timer(bus_t *bus, size_t node, double time, int id);
+extern void bus_cancel_timer(bus_t *bus, int id);
 extern int bus_parameter_double(const bus_t *bus, const char *name, double default_value, double *value);
 
 #endif

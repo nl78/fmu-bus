@@ -138,6 +138,18 @@ bool timer_queue_pop_due(timer_queue_t *queue, double now, sched_timer_t *timer)
 }
 
 
+/* Remove every timer of this id. */
+void timer_queue_remove(timer_queue_t *queue, int id) {
+    size_t kept = 0;
+
+    for (size_t i = 0; i < queue->count; i += 1) {
+        if (queue->items[i].id != id)
+            queue->items[kept++] = queue->items[i];
+    }
+    queue->count = kept;
+}
+
+
 void timer_queue_clear(timer_queue_t *queue) {
     free(queue->items);
     memset(queue, 0, sizeof(*queue));

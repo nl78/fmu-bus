@@ -54,6 +54,7 @@ extern void delivery_queue_clear(delivery_queue_t *queue);
 extern int timer_queue_push(timer_queue_t *queue, double time, unsigned long long seq, size_t node, int id);
 extern bool timer_queue_next_time(const timer_queue_t *queue, size_t node, double *time);
 extern bool timer_queue_pop_due(timer_queue_t *queue, double now, sched_timer_t *timer);
+extern void timer_queue_remove(timer_queue_t *queue, int id);
 extern void timer_queue_clear(timer_queue_t *queue);
 
 #endif
