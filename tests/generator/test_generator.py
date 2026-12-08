@@ -1,0 +1,114 @@
+import zipfile
+from datetime import datetime, timezone
+from xml.etree import ElementTree as ET
+
+import pytest
+
+from fmu_bus.cli import main
+from fmu_bus.description import parse
+from fmu_bus.generator import (GeneratorError, MANIFEST_PATH, generate, instantiation_token, runtime_binaries,
+                               runtime_configuration)
+
+DATE = datetime(2026, 12, 8, tzinfo=timezone.utc)
+LS = "{http://fmi-standard.org/fmi-ls-manifest}"
+
+
+@pytest.fixture
+def binaries(tmp_path):
+    """A fake runtime for two platforms, and a directory that is not a platform."""
+    directory = tmp_path / "resources"
+    for platform, name in (("aarch64-darwin", "fmu_bus.dylib"), ("x86_64-windows", "fmu_bus.dll")):
+        (directory / platform).mkdir(parents=True)
+        (directory / platform / name).write_bytes(b"library")
+    (directory / "fmi").mkdir()
+    return directory
+
+
+def description(**changes):
+    data = {"name": "Bus", "description": "Test bus", "bus": "IDEAL", "network": "LIN",
+            "nodes": ["Node1", {"name": "Node2", "maxSize": 100}]}
+    data.update(changes)
+    return parse(data)
+
+
+def test_runtime_binaries(binaries):
+    assert sorted(runtime_binaries(binaries)) == ["aarch64-darwin", "x86_64-windows"]
+
+
+def test_fmu_content(tmp_path, binaries):
+    fmu = generate(description(), tmp_path / "Bus.fmu", binaries, DATE)
+    with zipfile.ZipFile(fmu) as archive:
+        assert sorted(archive.namelist()) == [
+            "binaries/aarch64-darwin/Bus.dylib",
+            "binaries/x86_64-windows/Bus.dll",
+            MANIFEST_PATH,
+            "modelDescription.xml",
+            "resources/fmu_bus.txt",
+            "terminalsAndIcons/terminalsAndIcons.xml",
+        ]
+        md = ET.fromstring(archive.read("modelDescription.xml"))
+        terminals = ET.fromstring(archive.read("terminalsAndIcons/terminalsAndIcons.xml"))
+        manifest = ET.fromstring(archive.read(MANIFEST_PATH))
+        config = archive.read("resources/fmu_bus.txt").decode()
+
+    assert md.get("instantiationToken") == instantiation_token(description())
+    assert md.get("generationDateAndTime") == "2026-12-08T00:00:00Z"
+    cs = md.find("CoSimulation")
+    assert cs.get("modelIdentifier") == "Bus"
+    assert cs.get("hasEventMode") == "true"
+    assert cs.get("canHandleVariableCommunicationStepSize") == "true"
+
+    variables = {variable.get("name"): variable for variable in md.find("ModelVariables")}
+    assert "ErrorInjection" not in variables                    # the IDEAL bus has no error input
+    assert variables["Node2.Rx_Data"].get("maxSize") == "100"
+    assert variables["Node2.Rx_Data"].get("mimeType") == 'application/org.fmi-standard.fmi-ls-bus.lin; version="1.0.0-rc.1"'
+    assert variables["Node1.Tx_Data"].get("clocks") == variables["Node1.Tx_Clock"].get("valueReference")
+    assert variables["Node1.Rx_Data"].get("clocks") == variables["Node1.Rx_Clock"].get("valueReference")
+    assert variables["Node1.Tx_Clock"].get("intervalVariability") == "countdown"
+    assert variables["Node1.Rx_Clock"].get("intervalVariability") == "triggered"
+    assert variables["Node1.Configuration.BusNotifications"].get("start") == "false"
+    outputs = [output.get("valueReference") for output in md.find("ModelStructure")]
+    assert outputs == sorted((v.get("valueReference") for v in variables.values() if v.get("causality") == "output"),
+                             key=int)
+
+    names = [terminal.get("name") for terminal in terminals.find("Terminals")]
+    assert names == ["Node1", "Node2"]
+    members = {member.get("memberName") for member in terminals.find("Terminals")[0].iter("TerminalMemberVariable")}
+    assert members == {"Rx_Clock", "Rx_Data", "Tx_Clock", "Tx_Data", "BusNotifications"}
+
+    assert manifest.get("isBusSimulationFMU") == "true"
+    assert manifest.get(f"{LS}fmi-ls-version") == "1.3.0-rc.1"
+
+    assert config.splitlines()[2] == md.get("instantiationToken")
+    assert config.splitlines()[-1] == "15 16 17 18 19 100 100 Node2"
+
+
+def test_runtime_configuration():
+    lines = runtime_configuration(description(), "{token}").decode().splitlines()
+    data = [line for line in lines if not line.startswith("#")]
+    assert data == ["{token}", "IDEAL", "-1", "0", "0", "2", "10 11 12 13 14 2048 2048 Node1",
+                    "15 16 17 18 19 100 100 Node2"]
+
+
+def test_token_follows_the_content():
+    assert instantiation_token(description()) == instantiation_token(description())
+    assert instantiation_token(description()) != instantiation_token(description(network="CAN"))
+
+
+def test_no_binaries(tmp_path):
+    with pytest.raises(GeneratorError, match="no runtime library"):
+        generate(description(), tmp_path / "Bus.fmu", tmp_path / "nothing")
+
+
+def test_cli(tmp_path, capsys):
+    (tmp_path / "bus.json").write_text('{"name": "Bus", "bus": "IDEAL", "network": "CAN", "nodes": ["A"]}')
+    (tmp_path / "bad.json").write_text('{"name": "Bus", "bus": "IDEAL", "nodes": ["A"]}')
+
+    assert main([str(tmp_path / "bad.json")]) == 1
+    assert "the IDEAL bus needs the network" in capsys.readouterr().err
+
+    output = tmp_path / "out.fmu"
+    if not runtime_binaries():
+        pytest.skip("the runtime is not installed in the package (cmake --install)")
+    assert main([str(tmp_path / "bus.json"), "-o", str(output)]) == 0
+    assert output.is_file()

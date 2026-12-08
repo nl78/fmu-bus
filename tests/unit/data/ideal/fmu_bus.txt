@@ -5,11 +5,13 @@
 IDEAL
 # Error injection input: <VR>, or -1
 100
+# Bus notifications: 0 or 1
+1
 # Parameters: <NB>, then <NAME> <VALUE>
 1
 SOME_PARAMETER 1.5
-# Bus Terminals: <NB>, then <VR Rx_Data> <VR Rx_Clock> <VR Tx_Data> <VR Tx_Clock> <maxSize Rx_Data> <maxSize Tx_Data> <NAME>
+# Bus Terminals: <NB>, then <VR Rx_Data> <VR Rx_Clock> <VR Tx_Data> <VR Tx_Clock> <VR BusNotifications> <maxSize Rx_Data> <maxSize Tx_Data> <NAME>
 3
-0 1 2 3 64 64 Node 1
-4 5 6 7 64 64 Node2
-8 9 10 11 64 16 Node3
+0 1 2 3 12 64 64 Node 1
+4 5 6 7 13 64 64 Node2
+8 9 10 11 -1 64 16 Node3

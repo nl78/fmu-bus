@@ -18,11 +18,33 @@ cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
 
+Then copy the runtime into the Python package, where the generator takes it:
+
+```
+cmake --install build --config Release
+```
+
 ## Install the generator
 
 ```
 python3 -m venv .venv
 .venv/bin/pip install -e '.[test]'
-.venv/bin/pytest
-.venv/bin/fmu-bus --version
+.venv/bin/pytest tests/generator
+```
+
+The integration tests use the FMU Manipulation Toolbox and FMPy: `pip install -e '.[integration]'`, then `pytest`.
+
+## Generate an FMU
+
+```
+fmu-bus description.json -o Bus.fmu
+```
+
+```json
+{
+  "name": "IdealCan",
+  "bus": "IDEAL",
+  "network": "CAN",
+  "nodes": ["Node1", "Node2"]
+}
 ```

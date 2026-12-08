@@ -79,6 +79,7 @@ extern fmi3Status bus_set_binary(bus_t *bus, fmi3ValueReference vr, const fmi3By
 extern fmi3Status bus_get_binary(bus_t *bus, fmi3ValueReference vr, const fmi3Byte **value, size_t *size);
 extern fmi3Status bus_set_int32(bus_t *bus, fmi3ValueReference vr, fmi3Int32 value);
 extern fmi3Status bus_get_int32(bus_t *bus, fmi3ValueReference vr, fmi3Int32 *value);
+extern fmi3Status bus_get_boolean(bus_t *bus, fmi3ValueReference vr, fmi3Boolean *value);
 
 /* Engine side */
 static inline double bus_time(const bus_t *bus) { return bus->time; }
@@ -86,6 +87,7 @@ static inline size_t bus_nb_nodes(const bus_t *bus) { return bus->config.nb_node
 static inline const char *bus_node_name(const bus_t *bus, size_t node) { return bus->config.nodes[node].name; }
 static inline const logger_t *bus_logger(const bus_t *bus) { return &bus->logger; }
 static inline fmi3Int32 bus_error_input(const bus_t *bus) { return bus->error_input; }
+static inline bool bus_notifications(const bus_t *bus) { return bus->config.bus_notifications; }
 extern int bus_deliver(bus_t *bus, size_t node, double time, const void *operation, size_t size);
 extern int bus_timer(bus_t *bus, size_t node, double time, int id);
 extern int bus_parameter_double(const bus_t *bus, const char *name, double default_value, double *value);

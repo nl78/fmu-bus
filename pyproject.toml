@@ -8,10 +8,12 @@ version = "0.1.0"
 description = "Generator of FMI-LS-BUS Bus Simulation FMUs (CAN, LIN, Ethernet, FlexRay)"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["jsonschema>=4"]
 
 [project.optional-dependencies]
 test = ["pytest"]
+# Integration tests with the FMU Manipulation Toolbox (checker, container) and FMPy.
+integration = ["pytest", "fmu-manipulation-toolbox", "fmpy"]
 
 [project.scripts]
 fmu-bus = "fmu_bus.cli:main"
@@ -20,4 +22,7 @@ fmu-bus = "fmu_bus.cli:main"
 include = ["fmu_bus*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/generator"]
+testpaths = ["tests/generator", "tests/integration"]
+
+[tool.setuptools.package-data]
+fmu_bus = ["schema/*.json", "resources/*/*"]

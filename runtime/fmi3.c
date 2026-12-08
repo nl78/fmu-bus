@@ -163,7 +163,6 @@ GETTER_NO_VARIABLE(fmi3GetUInt16, fmi3UInt16)
 GETTER_NO_VARIABLE(fmi3GetUInt32, fmi3UInt32)
 GETTER_NO_VARIABLE(fmi3GetInt64, fmi3Int64)
 GETTER_NO_VARIABLE(fmi3GetUInt64, fmi3UInt64)
-GETTER_NO_VARIABLE(fmi3GetBoolean, fmi3Boolean)
 GETTER_NO_VARIABLE(fmi3GetString, fmi3String)
 
 SETTER_NO_VARIABLE(fmi3SetFloat32, fmi3Float32)
@@ -185,6 +184,18 @@ fmi3Status fmi3GetInt32(fmi3Instance instance, const fmi3ValueReference valueRef
         return fmi3Error;
     for (size_t i = 0; i < nValueReferences; i += 1) {
         if (bus_get_int32(BUS(instance), valueReferences[i], &values[i]) != fmi3OK)
+            return fmi3Error;
+    }
+    return fmi3OK;
+}
+
+
+fmi3Status fmi3GetBoolean(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences,
+                          fmi3Boolean values[], size_t nValues) {
+    if (nValues < nValueReferences)
+        return fmi3Error;
+    for (size_t i = 0; i < nValueReferences; i += 1) {
+        if (bus_get_boolean(BUS(instance), valueReferences[i], &values[i]) != fmi3OK)
             return fmi3Error;
     }
     return fmi3OK;

@@ -25,6 +25,7 @@ typedef struct {
     fmi3ValueReference  vr_rx_clock;
     fmi3ValueReference  vr_tx_data;
     fmi3ValueReference  vr_tx_clock;
+    fmi3ValueReference  vr_bus_notifications;   /* Boolean output of its Configuration Terminal, or CONFIG_NO_VR */
     size_t              max_size_rx;            /* maxSize of Rx_Data */
     size_t              max_size_tx;            /* maxSize of Tx_Data */
 } config_node_t;
@@ -33,6 +34,7 @@ typedef struct {
     char                *token;                 /* instantiationToken */
     char                *bus_type;              /* name of the engine */
     fmi3ValueReference  vr_error;               /* Int32 input of the error injection, or CONFIG_NO_VR */
+    int                 bus_notifications;      /* Confirm, Bus Error, Arbitration Lost... are sent */
     size_t              nb_parameters;
     config_parameter_t  *parameters;            /* parameters of the engine */
     size_t              nb_nodes;

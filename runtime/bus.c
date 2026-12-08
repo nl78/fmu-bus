@@ -24,6 +24,7 @@ typedef enum {
     VR_RX_CLOCK,
     VR_TX_DATA,
     VR_TX_CLOCK,
+    VR_BUS_NOTIFICATIONS,
     VR_ERROR,
     VR_UNKNOWN
 } vr_kind_t;
@@ -44,6 +45,8 @@ static vr_kind_t bus_lookup(const bus_t *bus, fmi3ValueReference vr, size_t *nod
             return VR_TX_DATA;
         if (vr == config->vr_tx_clock)
             return VR_TX_CLOCK;
+        if (config->vr_bus_notifications != CONFIG_NO_VR && vr == config->vr_bus_notifications)
+            return VR_BUS_NOTIFICATIONS;
     }
     return VR_UNKNOWN;
 }
@@ -563,5 +566,18 @@ fmi3Status bus_get_int32(bus_t *bus, fmi3ValueReference vr, fmi3Int32 *value) {
         return fmi3Error;
     }
     *value = bus->error_input;
+    return fmi3OK;
+}
+
+
+fmi3Status bus_get_boolean(bus_t *bus, fmi3ValueReference vr, fmi3Boolean *value) {
+    const logger_t *logger = &bus->logger;
+    size_t node;
+
+    if (bus_lookup(bus, vr, &node) != VR_BUS_NOTIFICATIONS) {
+        LOGGER_ERROR("fmi3GetBoolean: %u is not the value reference of a Boolean variable.", (unsigned)vr);
+        return fmi3Error;
+    }
+    *value = bus->config.bus_notifications ? fmi3True : fmi3False;
     return fmi3OK;
 }

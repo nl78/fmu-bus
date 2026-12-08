@@ -13,10 +13,12 @@
  *   <instantiationToken>
  *   <bus type>
  *   <VR of the error input, or -1>
+ *   <bus notifications: 0 or 1>
  *   <NB parameters>
  *   <NAME> <VALUE>                                                     (NB lines)
  *   <NB Bus Terminals>
- *   <VR Rx_Data> <VR Rx_Clock> <VR Tx_Data> <VR Tx_Clock> <maxSize Rx_Data> <maxSize Tx_Data> <NAME>   (NB lines)
+ *   <VR Rx_Data> <VR Rx_Clock> <VR Tx_Data> <VR Tx_Clock> <VR BusNotifications, or -1> <maxSize Rx_Data>
+ *       <maxSize Tx_Data> <NAME>                                       (NB lines)
  */
 
 typedef struct {
@@ -152,11 +154,12 @@ static int read_node(reader_t *reader, config_node_t *node) {
         parse_vr(text, &node->vr_rx_clock, &text) ||
         parse_vr(text, &node->vr_tx_data, &text) ||
         parse_vr(text, &node->vr_tx_clock, &text) ||
+        parse_vr(text, &node->vr_bus_notifications, &text) ||
         parse_size(text, &node->max_size_rx, &text) ||
         parse_size(text, &node->max_size_tx, &text) ||
         *text != ' ' || text[1] == '\0')
         return reader_error(reader, "expected '<VR Rx_Data> <VR Rx_Clock> <VR Tx_Data> <VR Tx_Clock> "
-                                    "<maxSize Rx_Data> <maxSize Tx_Data> <NAME>'.");
+                                    "<VR BusNotifications> <maxSize Rx_Data> <maxSize Tx_Data> <NAME>'.");
     if (node->vr_rx_data == CONFIG_NO_VR || node->vr_rx_clock == CONFIG_NO_VR ||
         node->vr_tx_data == CONFIG_NO_VR || node->vr_tx_clock == CONFIG_NO_VR)
         return reader_error(reader, "every variable of a Bus Terminal needs a value reference.");
@@ -198,6 +201,9 @@ static int read_config(reader_t *reader, config_t *config) {
         return reader_error(reader, "missing bus type.");
     if (read_line(reader) || parse_vr(reader->line, &config->vr_error, &end) || *end != '\0')
         return reader_error(reader, "expected the value reference of the error input, or -1.");
+    if (read_line(reader) || (strcmp(reader->line, "0") != 0 && strcmp(reader->line, "1") != 0))
+        return reader_error(reader, "expected the bus notifications: 0 or 1.");
+    config->bus_notifications = (reader->line[0] == '1');
 
     if (read_count(reader, &config->nb_parameters, "parameters"))
         return -1;

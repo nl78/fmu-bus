@@ -44,14 +44,14 @@ int test_config_read(void) {
 int test_config_malformed(void) {
     static const char *const contents[] = {
         "",                                                                     /* empty */
-        "# Version 2\n{t}\nIDEAL\n-1\n0\n1\n0 1 2 3 8 8 N\n",                  /* unknown version */
-        "# Version 1\n{t}\nIDEAL\n-1\n1\nNOVALUE\n1\n0 1 2 3 8 8 N\n",         /* parameter without value */
-        "# Version 1\n{t}\nIDEAL\n-1\n0\n0\n",                                  /* no Bus Terminal */
-        "# Version 1\n{t}\nIDEAL\n-1\n0\n2\n0 1 2 3 8 8 N\n",                  /* missing Bus Terminal */
-        "# Version 1\n{t}\nIDEAL\n-1\n0\n1\n0 1 2 3 8 N\n",                    /* missing maxSize */
-        "# Version 1\n{t}\nIDEAL\n-1\n0\n1\n0 -1 2 3 8 8 N\n",                 /* missing value reference */
-        "# Version 1\n{t}\nIDEAL\n-1\n0\n1\n0 1 2 3 -8 8 N\n",                 /* negative maxSize */
-        "# Version 1\n{t}\nIDEAL\nX\n0\n1\n0 1 2 3 8 8 N\n",                   /* error input */
+        "# Version 2\n{t}\nIDEAL\n-1\n1\n0\n1\n0 1 2 3 -1 8 8 N\n",                  /* unknown version */
+        "# Version 1\n{t}\nIDEAL\n-1\n1\n1\nNOVALUE\n1\n0 1 2 3 -1 8 8 N\n",         /* parameter without value */
+        "# Version 1\n{t}\nIDEAL\n-1\n1\n0\n0\n",                                  /* no Bus Terminal */
+        "# Version 1\n{t}\nIDEAL\n-1\n1\n0\n2\n0 1 2 3 -1 8 8 N\n",                  /* missing Bus Terminal */
+        "# Version 1\n{t}\nIDEAL\n-1\n1\n0\n1\n0 1 2 3 -1 8 N\n",                    /* missing maxSize */
+        "# Version 1\n{t}\nIDEAL\n-1\n1\n0\n1\n0 -1 2 3 -1 8 8 N\n",                 /* missing value reference */
+        "# Version 1\n{t}\nIDEAL\n-1\n1\n0\n1\n0 1 2 3 -1 -8 8 N\n",                 /* negative maxSize */
+        "# Version 1\n{t}\nIDEAL\nX\n1\n0\n1\n0 1 2 3 -1 8 8 N\n",                   /* error input */
     };
     const char *path = TEST_BINARY_DIR "/malformed_fmu_bus.txt";
 
@@ -70,8 +70,8 @@ int test_config_malformed(void) {
     {
         config_t config;
 
-        TEST_ASSERT_EQUAL_INT(0, write_file(path, "# Version 1\r\n# token\r\n{t}\r\nIDEAL\r\n-1\r\n0\r\n1\r\n"
-                                                  "# nodes\r\n0 1 2 3 8 8 N\r\n"));
+        TEST_ASSERT_EQUAL_INT(0, write_file(path, "# Version 1\r\n# token\r\n{t}\r\nIDEAL\r\n-1\r\n0\r\n0\r\n1\r\n"
+                                                  "# nodes\r\n0 1 2 3 -1 8 8 N\r\n"));
         TEST_ASSERT_EQUAL_INT(0, config_read(&config, NULL, path));
         TEST_ASSERT(strcmp(config.nodes[0].name, "N") == 0);
         TEST_ASSERT(config.vr_error == CONFIG_NO_VR);

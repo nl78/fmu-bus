@@ -45,6 +45,34 @@ add_library(fmu_bus SHARED ${FMU_BUS_SOURCES})
 target_link_libraries(fmu_bus PRIVATE fmu_bus_flags)
 set_target_properties(fmu_bus PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
 
+# Platform tuple of FMI 3.0 (§2.5.1.1): <arch>-<sys>.
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" _arch)
+if(CMAKE_OSX_ARCHITECTURES)
+    string(TOLOWER "${CMAKE_OSX_ARCHITECTURES}" _arch)
+endif()
+if(_arch MATCHES "^(arm64|aarch64)$")
+    set(_arch aarch64)
+elseif(_arch MATCHES "^(x86_64|amd64|x64)$")
+    set(_arch x86_64)
+elseif(_arch MATCHES "^(i[3-6]86|x86)$")
+    set(_arch x86)
+else()
+    message(FATAL_ERROR "Unsupported architecture '${_arch}'.")
+endif()
+if(WIN32)
+    set(_sys windows)
+elseif(APPLE)
+    set(_sys darwin)
+else()
+    set(_sys linux)
+endif()
+set(FMU_BUS_PLATFORM "${_arch}-${_sys}" CACHE STRING "FMI 3.0 platform tuple of the runtime")
+
+# cmake --install <build dir>: the runtime is copied into the Python package, where the generator takes it.
+install(TARGETS fmu_bus
+        LIBRARY DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/fmu_bus/resources/${FMU_BUS_PLATFORM}
+        RUNTIME DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/fmu_bus/resources/${FMU_BUS_PLATFORM})
+
 # -----------------------------------------------------------------------------
 # Native tests: the sources of the runtime compiled again with the tests, so
 # that the internal functions can be called (the shared library exports only

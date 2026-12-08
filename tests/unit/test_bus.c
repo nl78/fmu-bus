@@ -122,6 +122,16 @@ int test_bus_instantiate(void) {
     instance = instantiate(&log, TOKEN, fmi3True);
     TEST_ASSERT(instance != NULL);
     TEST_ASSERT_EQUAL_INT(0, log.errors);
+    {
+        /* BusNotifications of the Configuration Terminals: Node 1 and Node2 have one, Node3 none */
+        const fmi3ValueReference vrs[] = { 12, 13 };
+        const fmi3ValueReference none = 11;
+        fmi3Boolean values[2] = { fmi3False, fmi3False };
+
+        TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3GetBoolean(instance, vrs, 2, values, 2));
+        TEST_ASSERT(values[0] && values[1]);
+        TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3GetBoolean(instance, &none, 1, values, 1));
+    }
     fmi3FreeInstance(instance);
     return 0;
 }

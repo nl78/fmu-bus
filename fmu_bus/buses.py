@@ -1,0 +1,38 @@
+"""Bus types known to the generator: MIME types of FMI-LS-BUS 1.3 and parameters of the engines."""
+
+from dataclasses import dataclass, field
+
+LS_BUS_VERSION = "1.3.0-rc.1"
+
+MIME_TYPES = {
+    "CAN": 'application/org.fmi-standard.fmi-ls-bus.can; version="1.0.0"',
+    "LIN": 'application/org.fmi-standard.fmi-ls-bus.lin; version="1.0.0-rc.1"',
+    "FLEXRAY": 'application/org.fmi-standard.fmi-ls-bus.flexray; version="1.0.0-rc.1"',
+    "ETHERNET": 'application/org.fmi-standard.fmi-ls-bus.ethernet; version="1.0.0-rc.1"',
+}
+
+
+@dataclass(frozen=True)
+class Parameter:
+    """Parameter of an engine, written in the configuration of the runtime."""
+    type: type
+    minimum: float | None = None
+    description: str = ""
+
+
+@dataclass(frozen=True)
+class BusType:
+    name: str
+    implemented: bool                       # the runtime has its engine
+    error_input: bool                       # the FMU has the input ErrorInjection
+    notifications: bool                     # the engine can send bus notifications
+    parameters: dict = field(default_factory=dict)
+
+
+BUS_TYPES = {
+    "IDEAL": BusType("IDEAL", implemented=True, error_input=False, notifications=False),
+    "CAN": BusType("CAN", implemented=False, error_input=True, notifications=True),
+    "LIN": BusType("LIN", implemented=False, error_input=True, notifications=True),
+    "ETHERNET": BusType("ETHERNET", implemented=False, error_input=True, notifications=True),
+    "FLEXRAY": BusType("FLEXRAY", implemented=False, error_input=True, notifications=True),
+}

@@ -1,0 +1,66 @@
+import json
+
+import pytest
+
+from fmu_bus.buses import MIME_TYPES
+from fmu_bus.description import DEFAULT_MAX_SIZE, DescriptionError, load, parse
+
+
+def ideal(**changes):
+    data = {"name": "Bus", "bus": "IDEAL", "network": "CAN", "nodes": ["Node1", "Node2"]}
+    data.update(changes)
+    return data
+
+
+def test_defaults():
+    description = parse(ideal(nodes=["Node1", {"name": "Node2", "maxSize": 4096}]))
+    assert description.mime_type == MIME_TYPES["CAN"]
+    assert description.bus_notifications is False
+    assert [(node.name, node.max_size) for node in description.nodes] == [("Node1", DEFAULT_MAX_SIZE),
+                                                                         ("Node2", 4096)]
+
+
+def test_max_size_of_the_bus():
+    description = parse(ideal(maxSize=64))
+    assert {node.max_size for node in description.nodes} == {64}
+
+
+@pytest.mark.parametrize("changes, message", [
+    ({"name": "1Bus"}, "name: '1Bus' does not match"),
+    ({"bus": "TOKEN_RING"}, "bus: 'TOKEN_RING' is not one of"),
+    ({"nodes": []}, "nodes: [] should be non-empty"),
+    ({"nodes": ["Node 1"]}, "nodes/0: 'Node 1' is not valid"),
+    ({"maxSize": 0}, "maxSize: 0 is less than the minimum of 1"),
+    ({"extra": 1}, "Additional properties are not allowed ('extra' was unexpected)"),
+    ({"nodes": ["A", "B", "A"]}, "nodes: duplicate names A."),
+    ({"network": None}, "network: None is not one of"),
+    ({"busNotifications": True}, "busNotifications: the IDEAL bus sends no bus notification."),
+    ({"parameters": {"CAN_BAUDRATE": 500000}}, "parameters/CAN_BAUDRATE: unknown parameter of the IDEAL bus"),
+    ({"bus": "CAN"}, "bus: the bus type CAN is not implemented yet."),
+])
+def test_invalid(changes, message):
+    with pytest.raises(DescriptionError) as error:
+        parse(ideal(**changes))
+    assert message in str(error.value)
+
+
+def test_ideal_needs_a_network():
+    data = ideal()
+    del data["network"]
+    with pytest.raises(DescriptionError, match="the IDEAL bus needs the network"):
+        parse(data)
+
+
+def test_load_errors(tmp_path):
+    with pytest.raises(DescriptionError, match="cannot read"):
+        load(tmp_path / "missing.json")
+    (tmp_path / "bad.json").write_text("{")
+    with pytest.raises(DescriptionError, match="is not valid JSON"):
+        load(tmp_path / "bad.json")
+    (tmp_path / "good.json").write_text(json.dumps(ideal()))
+    assert load(tmp_path / "good.json").name == "Bus"
+
+
+def test_canonical_ignores_the_form_of_the_nodes():
+    assert parse(ideal(nodes=["A"])).canonical() == parse(ideal(nodes=[{"name": "A"}])).canonical()
+    assert parse(ideal(nodes=["A"])).canonical() != parse(ideal(nodes=["B"])).canonical()

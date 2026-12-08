@@ -1,6 +1,6 @@
 # Plan: `fmu-bus`, a generated FMI-LS-BUS Bus Simulation FMU
 
-**Created**: 7 December 2026 — **Status**: steps 1-2 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
+**Created**: 7 December 2026 — **Status**: steps 1-3 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
 **Reference**: FMI-LS-BUS 1.3 ([`v1.3.0-rc.1`](https://github.com/modelica/fmi-ls-bus/releases/tag/v1.3.0-rc.1), then the
 final 1.3.0)
 
@@ -159,6 +159,50 @@ the demos do, or another one); `canGetAndSetFMUState`/`canSerializeFMUState` sup
 size of an operation exceeds the buffer of a node.
 
 ### Step 3 — Generator core
+
+**Done.** Decisions (validated with the user, 2026-12-07/08): the JSON format below; the runtime is copied into the
+package by `cmake --install <build dir>` (`fmu_bus/resources/<FMI 3.0 platform tuple>/fmu_bus.<ext>`) and the generator
+embeds every platform found there; the IDEAL engine is exposed (`"bus": "IDEAL"`), its MIME type given by the key
+`"network"`; `busNotifications` is set in the JSON and declared `causality="output"`, `variability="constant"` in the
+Configuration Terminal of each Bus Terminal.
+
+```json
+{
+  "name": "CanBus",
+  "description": "Powertrain CAN",
+  "bus": "CAN",
+  "maxSize": 2048,
+  "busNotifications": true,
+  "parameters": {"CAN_BAUDRATE": 500000},
+  "nodes": ["Node1", {"name": "Node2", "maxSize": 4096}]
+}
+```
+
+Implemented:
+
+- `fmu_bus/schema/description.schema.json` (checked with `jsonschema`, the only dependency of the package),
+  `fmu_bus/description.py` (rules beyond the schema: `network` with IDEAL only, `busNotifications` refused for a bus
+  that sends none, parameters checked against the bus type, unique node names), `fmu_bus/buses.py` (MIME types of
+  LS-BUS 1.3.0-rc.1: CAN `1.0.0`, LIN, FlexRay and Ethernet `1.0.0-rc.1`; the bus types whose engine is not implemented
+  yet are refused).
+- `fmu_bus/generator.py`: `modelDescription.xml`, `terminalsAndIcons/terminalsAndIcons.xml`,
+  `extra/org.fmi-standard.fmi-ls-bus/fmi-ls-manifest.xml` (`fmi-ls-version="1.3.0-rc.1"`,
+  `isBusSimulationFMU="true"`), `resources/fmu_bus.txt`, `binaries/<platform>/<name>.<ext>`. Value references:
+  `ErrorInjection` 1, then 5 per Bus Terminal from 10 (`Rx_Data`, `Rx_Clock`, `Tx_Data`, `Tx_Clock`,
+  `BusNotifications`). The instantiationToken is a UUID 5 of the content of the description: the same description gives
+  the same token.
+- `fmu-bus <description.json> [-o <output.fmu>]`, exit codes 0 (written), 1 (invalid description or FMU not written),
+  2 (command line).
+- Runtime: version 1 of `fmu_bus.txt` gains the bus notifications (`0`/`1`) and the value reference of
+  `BusNotifications` per Bus Terminal; `fmi3GetBoolean` answers it.
+- Tests: pytest of the description and of the generated files; integration (`tests/integration`, extra
+  `integration`): `fmutool -check` of the toolbox finds no error (FMI-3, semantic, LS-BUS), and the ideal CAN bus in the
+  toolbox container with `node1.fmu`/`node2.fmu` of `tests/data/ls-bus` delivers every frame (6 sent, 6 received by each
+  node over 2 s), with no warning of the Bus Simulation.
+
+Found on the way: the IDEAL bus has no `ErrorInjection` input and sends no notification (`busNotifications` false).
+The nodes of `tests/data/ls-bus` declare the MIME type of `1.0.0-beta.1`, the generated FMU the one of `1.0.0`: the
+container connects them anyway. The binaries in `fmu_bus/resources/` are not versioned for now (step 8).
 
 - JSON description: bus type, list of nodes (Bus Terminal names), bus-level defaults (baud rates), options.
   JSON schema shipped with the package, checked before generation with readable messages.
