@@ -37,6 +37,13 @@ static const struct {
     { "can_configured_baudrate", test_can_configured_baudrate },
     { "can_wakeup_and_format_error", test_can_wakeup_and_format_error },
     { "can_without_notifications", test_can_without_notifications },
+    { "lin_frame", test_lin_frame },
+    { "lin_no_response", test_lin_no_response },
+    { "lin_response_collision", test_lin_response_collision },
+    { "lin_header_collision", test_lin_header_collision },
+    { "lin_injected_errors", test_lin_injected_errors },
+    { "lin_configuration_errors", test_lin_configuration_errors },
+    { "lin_wakeup", test_lin_wakeup },
 };
 
 

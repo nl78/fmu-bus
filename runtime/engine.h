@@ -32,5 +32,6 @@ extern const engine_t *engine_find(const char *name);
 
 extern const engine_t engine_ideal;
 extern const engine_t engine_can;
+extern const engine_t engine_lin;
 
 #endif

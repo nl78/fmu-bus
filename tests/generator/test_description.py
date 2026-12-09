@@ -36,7 +36,7 @@ def test_max_size_of_the_bus():
     ({"network": None}, "network: None is not one of"),
     ({"busNotifications": True}, "busNotifications: the IDEAL bus sends no bus notification."),
     ({"parameters": {"CAN_BAUDRATE": 500000}}, "parameters/CAN_BAUDRATE: unknown parameter of the IDEAL bus"),
-    ({"bus": "LIN"}, "bus: the bus type LIN is not implemented yet."),
+    ({"bus": "ETHERNET"}, "bus: the bus type ETHERNET is not implemented yet."),
 ])
 def test_invalid(changes, message):
     with pytest.raises(DescriptionError) as error:
@@ -77,3 +77,10 @@ def test_can():
         parse({"name": "Can", "bus": "CAN", "parameters": {"CAN_BAUDRATE": 0}, "nodes": ["A"]})
     with pytest.raises(DescriptionError, match="only the IDEAL bus takes a network"):
         parse({"name": "Can", "bus": "CAN", "network": "CAN", "nodes": ["A"]})
+
+
+def test_lin():
+    description = parse({"name": "Lin", "bus": "LIN", "parameters": {"LIN_NO_RESPONSE_TIMEOUT": 100},
+                         "nodes": ["Commander", "Responder"]})
+    assert description.mime_type == MIME_TYPES["LIN"]
+    assert description.parameters == {"LIN_NO_RESPONSE_TIMEOUT": 100.0}

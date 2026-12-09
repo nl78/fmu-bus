@@ -5,6 +5,7 @@
 static const engine_t *const engines[] = {
     &engine_ideal,
     &engine_can,
+    &engine_lin,
 };
 
 

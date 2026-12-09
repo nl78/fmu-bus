@@ -64,5 +64,12 @@ extern int test_can_incompatible_baudrates(void);
 extern int test_can_configured_baudrate(void);
 extern int test_can_wakeup_and_format_error(void);
 extern int test_can_without_notifications(void);
+extern int test_lin_frame(void);
+extern int test_lin_no_response(void);
+extern int test_lin_response_collision(void);
+extern int test_lin_header_collision(void);
+extern int test_lin_injected_errors(void);
+extern int test_lin_configuration_errors(void);
+extern int test_lin_wakeup(void);
 
 #endif

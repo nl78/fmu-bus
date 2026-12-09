@@ -37,7 +37,11 @@ BUS_TYPES = {
         "CAN_FD_BAUDRATE": Parameter(int, 1, "Default bit rate of the data phase of CAN FD, in bit/s (2000000)."),
         "CAN_XL_BAUDRATE": Parameter(int, 1, "Default bit rate of the data phase of CAN XL, in bit/s (10000000)."),
     }),
-    "LIN": BusType("LIN", implemented=False, error_input=True, notifications=True),
+    "LIN": BusType("LIN", implemented=True, error_input=True, notifications=True, parameters={
+        "LIN_BAUDRATE": Parameter(int, 1, "Default bit rate, in bit/s (19200)."),
+        "LIN_NO_RESPONSE_TIMEOUT": Parameter(float, 1, "Time after the end of a Header without Response before the "
+                                                       "NO_RESPONSE_ERROR, in bits (126: the longest Response)."),
+    }),
     "ETHERNET": BusType("ETHERNET", implemented=False, error_input=True, notifications=True),
     "FLEXRAY": BusType("FLEXRAY", implemented=False, error_input=True, notifications=True),
 }

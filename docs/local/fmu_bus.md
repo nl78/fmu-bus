@@ -1,6 +1,6 @@
 # Plan: `fmu-bus`, a generated FMI-LS-BUS Bus Simulation FMU
 
-**Created**: 7 December 2026 — **Status**: steps 1-4 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
+**Created**: 7 December 2026 — **Status**: steps 1-5 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
 **Reference**: FMI-LS-BUS 1.3 ([`v1.3.0-rc.1`](https://github.com/modelica/fmi-ls-bus/releases/tag/v1.3.0-rc.1), then the
 final 1.3.0)
 
@@ -282,6 +282,35 @@ the frame, or worst case, or no stuffing); the default baud rates; the encoding 
 `Bus Error` codes); the behavior when nodes configure different baud rates.
 
 ### Step 5 — LIN
+
+**Done.** Decisions (validated with the user, 2026-12-08):
+
+- Nominal times: Header of 34 bits (break 13, break delimiter 1, sync 10, protected identifier 10), Response of
+  10·(n+1) bits (data and checksum), no inter-byte or response space.
+- A `Transmit` with `Frame Part` = `HEADER|RESPONSE` (0x03), which the LIN demo of `fmi-ls-bus-examples` sends but the
+  specification does not define, gets a Format Error.
+- A `Transmit` before the `NODE_TYPE` of its node, or a second `LIN_COMMANDER`: simulation error (`fmi3Error`). A Header
+  from a node that is not the commander too.
+- `NO_RESPONSE_ERROR` to the commander when no Response starts within `LIN_NO_RESPONSE_TIMEOUT` bits after the end of the
+  Header (JSON parameter, default 126 bits: 1.4 × the 90 bits of the longest Response).
+- `ErrorInjection` = LIN error code (1 to 9), taken into account once when its value changes, applied to the next frame
+  part of its kind (`CHECKSUM_ERROR`: Response; `FRAME_ERROR`, `PHYSICAL_BUS_ERROR`: any; the others: Header); the part in
+  error is not delivered; the Bus Error goes to the nodes the table of the error codes names.
+- Default bit rate `LIN_BAUDRATE` 19200 bit/s; nodes that configure different bit rates: simulation error.
+- Collisions by overlap in time: two Headers, or a Header during a Response, give one `IDENTIFIER_PARITY_ERROR` with the
+  ID 0 to every node; two Responses to the same Header give a `CHECKSUM_ERROR` to the commander; no part of a collision
+  is delivered, and the Bus Error comes at the end of the last part.
+
+Implemented in `runtime/engine_lin.c`: Header delivered to every other node and confirmed to the commander at its end,
+then Response delivered to every other node (the commander included) and confirmed to its sender; a Response that no
+Header waits for (another ID, or after the timeout) is ignored with a warning; `Wakeup` goes to every other node;
+`Configuration` is not forwarded. Tests: frame, no response, collisions of Responses and of Headers, injected errors on
+a Header and on a Response, configuration errors, combined frame part, wake-up.
+
+Open point: no LIN Network FMU that follows the specification is at hand for an integration test. The LIN demo of
+`tests/data/ls-bus-demos` (branch `lin-ethernet` of `fmi-ls-bus-examples`, of the user) sends whole frames with the
+combined frame part and no `NODE_TYPE`: with the LIN bus of `fmu-bus` it stops at its first `Transmit`
+("'Node1' transmits before configuring its NODE_TYPE"). The demo is to be fixed in `fmi-ls-bus-examples`.
 
 - `Configuration`: `BAUDRATE`, `NODE_TYPE` (`LIN_COMMANDER`/`LIN_RESPONDER`), required before the first `Transmit`.
 - `Transmit` of the Header and of the Response (`Frame Part`), timing from the baud rate; `Confirm` with
