@@ -9,7 +9,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from . import __version__
-from .buses import LS_BUS_VERSION
+from .buses import LS_BUS_VERSION, MIME_TYPES
 from .description import Description
 
 CONFIG_FILENAME = "fmu_bus.txt"
@@ -128,6 +128,12 @@ def model_description(description: Description, token: str, date: datetime) -> b
 def terminals_and_icons(description: Description) -> bytes:
     root = ET.Element("fmiTerminalsAndIcons", {"fmiVersion": "3.0"})
     terminals = ET.SubElement(root, "Terminals")
+    if description.mime_type == MIME_TYPES["ETHERNET"]:
+        # The Bus Terminals of an Ethernet Bus Simulation should be grouped by a Segment Terminal (LS-BUS 4.4.4).
+        terminals = ET.SubElement(terminals, "Terminal", {
+            "terminalKind": "org.fmi-ls-bus.ethernet-segment-terminal", "matchingRule": "none",
+            "name": description.name,
+        })
     for node in description.nodes:
         terminal = ET.SubElement(terminals, "Terminal", {
             "terminalKind": "org.fmi-ls-bus.network-terminal", "matchingRule": "org.fmi-ls-bus.transceiver",

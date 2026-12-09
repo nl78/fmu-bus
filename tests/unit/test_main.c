@@ -44,6 +44,11 @@ static const struct {
     { "lin_injected_errors", test_lin_injected_errors },
     { "lin_configuration_errors", test_lin_configuration_errors },
     { "lin_wakeup", test_lin_wakeup },
+    { "ethernet_frame", test_ethernet_frame },
+    { "ethernet_collision_and_busy", test_ethernet_collision_and_busy },
+    { "ethernet_injected_errors", test_ethernet_injected_errors },
+    { "ethernet_point_to_point", test_ethernet_point_to_point },
+    { "ethernet_configuration_errors", test_ethernet_configuration_errors },
 };
 
 

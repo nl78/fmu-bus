@@ -1,6 +1,6 @@
 # Plan: `fmu-bus`, a generated FMI-LS-BUS Bus Simulation FMU
 
-**Created**: 7 December 2026 — **Status**: steps 1-5 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
+**Created**: 7 December 2026 — **Status**: steps 1-6 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
 **Reference**: FMI-LS-BUS 1.3 ([`v1.3.0-rc.1`](https://github.com/modelica/fmi-ls-bus/releases/tag/v1.3.0-rc.1), then the
 final 1.3.0)
 
@@ -326,6 +326,38 @@ sync, inter-byte space); the behavior when no `NODE_TYPE` was received, or when 
 the error input for LIN.
 
 ### Step 6 — Ethernet
+
+**Done.** Decisions (validated with the user, 2026-12-09):
+
+- The PHY of the segment is the JSON parameter `ETHERNET_PHY` (default `100BASE-T1`), named as IEEE 802.3 aPhyType; its bit
+  rate comes from the name (`<rate>[G]BASE-...`). At its start the Bus Simulation sends its own Configuration (this PHY,
+  MDI mode NONE) to every node, in point-to-point as in multidrop; a node whose list of supported PHYs does not hold
+  it: simulation error.
+- Multidrop: `COLLISION` when a Transmit starts within the first `ETHERNET_COLLISION_WINDOW` bits (default 512, the slot
+  time) of the frame on the medium, `MEDIUM_BUSY` later (and during the inter-frame gap).
+- Point-to-point (2 Bus Terminals): full duplex, the frames of a sender follow one another with the inter-frame gap.
+- `ErrorInjection` = error code + 1 (1 `UNKNOWN`, 2 `MEDIUM_BUSY`, 3 `COLLISION`), once when its value changes, for the
+  next frame, which is not delivered.
+- A node that transmits before sending its Configuration: simulation error.
+
+Implemented in `runtime/engine_ethernet.c`: time on the wire = preamble and SFD (8 bytes), MAC header (14), data padded
+to 46 bytes, FCS (4), then an inter-frame gap of 12 bytes; continuation, Verify and Respond mPackets have no MAC header
+and no padding. At its end a frame is delivered to every other node of the segment (the nodes filter the MAC address)
+and confirmed to its sender. A collision destroys both frames and gives a `COLLISION` to every node (`Is Sender` for
+both senders) at once; `MEDIUM_BUSY` goes to the sender only; injected `MEDIUM_BUSY` and `COLLISION` apply when the frame
+is received, `UNKNOWN` (to every node) at its end. The start delimiter (SFD, SMD-E/S/C/V/R), the fragment counter (0
+but for a continuation mPacket) and the lengths are checked (Format Error). Generator: the Bus Terminals are grouped by
+an Ethernet Segment Terminal named after the FMU, so the container designates them by their path (`EthBus.Node1`).
+Engine order in `bus_new`: the bus is cleared before the engine is created, so that an engine can schedule deliveries
+at its start.
+
+Tests: Configuration sent at the start, frame, collision, `MEDIUM_BUSY` beyond the window and in the inter-frame gap,
+injected errors, point-to-point in both directions at once and back to back, continuation mPacket, configuration
+errors, unknown start delimiter. `fmutool -check` finds no error on a generated Ethernet FMU.
+
+Open point, as for LIN: the Ethernet demo of `tests/data/ls-bus-demos` sends no Configuration; with the Ethernet bus of
+`fmu-bus` it stops at its first `Transmit` ("'Node1' transmits before sending its Configuration"). The demo is to be
+fixed in `fmi-ls-bus-examples`.
 
 - One segment per FMU (D16): point-to-point with 2 Bus Terminals, multidrop beyond, grouped by a Segment Terminal
   (`org.fmi-ls-bus.ethernet-segment-terminal`).

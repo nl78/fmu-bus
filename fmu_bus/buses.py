@@ -18,6 +18,7 @@ class Parameter:
     type: type
     minimum: float | None = None
     description: str = ""
+    pattern: str | None = None              # regular expression of a str parameter
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,12 @@ BUS_TYPES = {
         "LIN_NO_RESPONSE_TIMEOUT": Parameter(float, 1, "Time after the end of a Header without Response before the "
                                                        "NO_RESPONSE_ERROR, in bits (126: the longest Response)."),
     }),
-    "ETHERNET": BusType("ETHERNET", implemented=False, error_input=True, notifications=True),
+    "ETHERNET": BusType("ETHERNET", implemented=True, error_input=True, notifications=True, parameters={
+        "ETHERNET_PHY": Parameter(str, None, "PHY of the segment, as named by IEEE 802.3 aPhyType, which gives its bit "
+                                             "rate (100BASE-T1).", pattern=r"[0-9]+(\.[0-9]+)?G?BASE.+"),
+        "ETHERNET_COLLISION_WINDOW": Parameter(float, 1, "Multidrop: a Transmit that starts within this time after "
+                                                         "the start of the frame on the medium collides with it, in "
+                                                         "bits (512)."),
+    }),
     "FLEXRAY": BusType("FLEXRAY", implemented=False, error_input=True, notifications=True),
 }

@@ -71,5 +71,10 @@ extern int test_lin_header_collision(void);
 extern int test_lin_injected_errors(void);
 extern int test_lin_configuration_errors(void);
 extern int test_lin_wakeup(void);
+extern int test_ethernet_frame(void);
+extern int test_ethernet_collision_and_busy(void);
+extern int test_ethernet_injected_errors(void);
+extern int test_ethernet_point_to_point(void);
+extern int test_ethernet_configuration_errors(void);
 
 #endif

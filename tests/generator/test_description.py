@@ -36,7 +36,7 @@ def test_max_size_of_the_bus():
     ({"network": None}, "network: None is not one of"),
     ({"busNotifications": True}, "busNotifications: the IDEAL bus sends no bus notification."),
     ({"parameters": {"CAN_BAUDRATE": 500000}}, "parameters/CAN_BAUDRATE: unknown parameter of the IDEAL bus"),
-    ({"bus": "ETHERNET"}, "bus: the bus type ETHERNET is not implemented yet."),
+    ({"bus": "FLEXRAY"}, "bus: the bus type FLEXRAY is not implemented yet."),
 ])
 def test_invalid(changes, message):
     with pytest.raises(DescriptionError) as error:
@@ -84,3 +84,11 @@ def test_lin():
                          "nodes": ["Commander", "Responder"]})
     assert description.mime_type == MIME_TYPES["LIN"]
     assert description.parameters == {"LIN_NO_RESPONSE_TIMEOUT": 100.0}
+
+
+def test_ethernet():
+    description = parse({"name": "Eth", "bus": "ETHERNET", "parameters": {"ETHERNET_PHY": "2.5GBASE-T1"},
+                         "nodes": ["A", "B"]})
+    assert description.mime_type == MIME_TYPES["ETHERNET"]
+    with pytest.raises(DescriptionError, match="does not match"):
+        parse({"name": "Eth", "bus": "ETHERNET", "parameters": {"ETHERNET_PHY": "FAST"}, "nodes": ["A"]})

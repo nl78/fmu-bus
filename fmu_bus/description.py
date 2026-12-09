@@ -1,6 +1,7 @@
 """JSON description of the network, checked against the schema and the rules of the bus type."""
 
 import json
+import re
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
@@ -84,6 +85,8 @@ def parse(data) -> Description:
             value = float(value)
         if not isinstance(value, spec.type) or (spec.type is not bool and isinstance(value, bool)):
             raise DescriptionError(f"parameters/{name}: expected a {spec.type.__name__}, got {value!r}.")
+        if spec.pattern is not None and not re.fullmatch(spec.pattern, value):
+            raise DescriptionError(f"parameters/{name}: '{value}' does not match {spec.pattern}.")
         if spec.minimum is not None and value < spec.minimum:
             raise DescriptionError(f"parameters/{name}: {value} is lower than {spec.minimum}.")
         parameters[name] = value

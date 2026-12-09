@@ -118,3 +118,13 @@ def test_can_configuration():
     can = parse({"name": "Can", "bus": "CAN", "parameters": {"CAN_BAUDRATE": 250000}, "nodes": ["A"]})
     data = [line for line in runtime_configuration(can, "{t}").decode().splitlines() if not line.startswith("#")]
     assert data == ["{t}", "CAN", "1", "1", "1", "CAN_BAUDRATE 250000", "1", "10 11 12 13 14 2048 2048 A"]
+
+
+def test_ethernet_segment_terminal(tmp_path, binaries):
+    fmu = generate(parse({"name": "Eth", "bus": "ETHERNET", "nodes": ["A", "B", "C"]}), tmp_path / "Eth.fmu", binaries)
+    with zipfile.ZipFile(fmu) as archive:
+        terminals = ET.fromstring(archive.read("terminalsAndIcons/terminalsAndIcons.xml"))
+    (segment,) = terminals.find("Terminals")
+    assert segment.get("terminalKind") == "org.fmi-ls-bus.ethernet-segment-terminal"
+    assert segment.get("matchingRule") == "none"
+    assert [terminal.get("name") for terminal in segment.findall("Terminal")] == ["A", "B", "C"]

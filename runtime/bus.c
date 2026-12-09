@@ -311,9 +311,9 @@ bus_t *bus_new(const char *instance_name, const char *token, const char *resourc
             goto error_memory;
     }
 
+    bus_clear(bus);     /* before the engine, which may schedule deliveries at its start */
     if (bus->engine->create(bus, &bus->engine_state) != ENGINE_OK)
         goto error;
-    bus_clear(bus);
     return bus;
 
 error_memory:
