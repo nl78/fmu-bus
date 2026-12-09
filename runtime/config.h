@@ -20,6 +20,11 @@ typedef struct {
 } config_parameter_t;
 
 typedef struct {
+    fmi3ValueReference  vr;
+    fmi3Boolean         value;
+} config_constant_t;
+
+typedef struct {
     char                *name;                  /* name of the Bus Terminal */
     fmi3ValueReference  vr_rx_data;
     fmi3ValueReference  vr_rx_clock;
@@ -37,6 +42,8 @@ typedef struct {
     int                 bus_notifications;      /* Confirm, Bus Error, Arbitration Lost... are sent */
     size_t              nb_parameters;
     config_parameter_t  *parameters;            /* parameters of the engine */
+    size_t              nb_constants;
+    config_constant_t   *constants;             /* Boolean constant outputs, besides BusNotifications */
     size_t              nb_nodes;
     config_node_t       *nodes;
 } config_t;

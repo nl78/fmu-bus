@@ -23,6 +23,7 @@ LIBRARY_EXTENSIONS = {"darwin": ".dylib", "linux": ".so", "windows": ".dll"}
 VR_ERROR = 1
 VR_FIRST_NODE = 10
 VR_PER_NODE = 5         # Rx_Data, Rx_Clock, Tx_Data, Tx_Clock, BusNotifications
+VR_FIRST_CONSTANT = 10000
 
 
 class GeneratorError(Exception):
@@ -41,6 +42,16 @@ class NodeVariables:
 def node_variables(index: int) -> NodeVariables:
     first = VR_FIRST_NODE + VR_PER_NODE * index
     return NodeVariables(*range(first, first + VR_PER_NODE))
+
+
+def boolean_constants(description: Description) -> list:
+    """Boolean constant outputs of the Configuration Terminals besides BusNotifications: (VR, name, value)."""
+    constants = []
+    if description.bus.name == "FLEXRAY":
+        value = description.parameters.get("FLEXRAY_DELIVERY_ON_BOUNDARY", True)
+        for index, node in enumerate(description.nodes):
+            constants.append((VR_FIRST_CONSTANT + index, f"{node.name}.Configuration.DeliveryOnBoundary", value))
+    return constants
 
 
 def instantiation_token(description: Description) -> str:
@@ -117,6 +128,12 @@ def model_description(description: Description, token: str, date: datetime) -> b
             "start": "true" if description.bus_notifications else "false",
         })
         outputs += [vr.tx_data, vr.bus_notifications]
+    for vr, name, value in boolean_constants(description):
+        ET.SubElement(variables, "Boolean", {
+            "name": name, "valueReference": str(vr), "causality": "output", "variability": "constant",
+            "start": "true" if value else "false",
+        })
+        outputs.append(vr)
 
     structure = ET.SubElement(root, "ModelStructure")
     for vr in sorted(outputs):
@@ -151,6 +168,11 @@ def terminals_and_icons(description: Description) -> bytes:
             "variableKind": "signal", "variableName": f"{node.name}.Configuration.BusNotifications",
             "memberName": "BusNotifications",
         })
+        for _, name, _ in boolean_constants(description):
+            if name.startswith(f"{node.name}.Configuration."):
+                ET.SubElement(configuration, "TerminalMemberVariable", {
+                    "variableKind": "signal", "variableName": name, "memberName": name.rsplit(".", 1)[1],
+                })
     return _xml(root)
 
 
@@ -189,6 +211,9 @@ def runtime_configuration(description: Description, token: str) -> bytes:
         str(len(description.parameters)),
     ]
     lines += [f"{name} {_format_parameter(value)}" for name, value in sorted(description.parameters.items())]
+    constants = boolean_constants(description)
+    lines += ["# Boolean constants: <NB>, then <VR> <0|1>", str(len(constants))]
+    lines += [f"{vr} {1 if value else 0}" for vr, _, value in constants]
     lines += [
         "# Bus Terminals: <NB>, then <VR Rx_Data> <VR Rx_Clock> <VR Tx_Data> <VR Tx_Clock> <VR BusNotifications> "
         "<maxSize Rx_Data> <maxSize Tx_Data> <NAME>",

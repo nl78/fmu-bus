@@ -49,6 +49,15 @@ static const struct {
     { "ethernet_injected_errors", test_ethernet_injected_errors },
     { "ethernet_point_to_point", test_ethernet_point_to_point },
     { "ethernet_configuration_errors", test_ethernet_configuration_errors },
+    { "flexray_static_slot", test_flexray_static_slot },
+    { "flexray_delivery_at_end_of_frame", test_flexray_delivery_at_end_of_frame },
+    { "flexray_last_is_best", test_flexray_last_is_best },
+    { "flexray_conflict", test_flexray_conflict },
+    { "flexray_dynamic_segment", test_flexray_dynamic_segment },
+    { "flexray_dynamic_postponed", test_flexray_dynamic_postponed },
+    { "flexray_cancel_and_errors", test_flexray_cancel_and_errors },
+    { "flexray_collision_avoidance_symbol", test_flexray_collision_avoidance_symbol },
+    { "flexray_injected_errors", test_flexray_injected_errors },
 };
 
 

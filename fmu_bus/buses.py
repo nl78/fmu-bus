@@ -50,5 +50,10 @@ BUS_TYPES = {
                                                          "the start of the frame on the medium collides with it, in "
                                                          "bits (512)."),
     }),
-    "FLEXRAY": BusType("FLEXRAY", implemented=False, error_input=True, notifications=True),
+    "FLEXRAY": BusType("FLEXRAY", implemented=True, error_input=True, notifications=True, parameters={
+        "FLEXRAY_BAUDRATE": Parameter(int, 1, "Bit rate, in bit/s (10000000)."),
+        "FLEXRAY_TSS": Parameter(int, 0, "Transmission start sequence, in bits (11)."),
+        "FLEXRAY_DELIVERY_ON_BOUNDARY": Parameter(bool, None, "Frames delivered at the end of their slot (true), or "
+                                                              "at the end of the frame (false)."),
+    }),
 }

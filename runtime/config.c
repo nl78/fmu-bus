@@ -16,6 +16,8 @@
  *   <bus notifications: 0 or 1>
  *   <NB parameters>
  *   <NAME> <VALUE>                                                     (NB lines)
+ *   <NB Boolean constants>
+ *   <VR> <0|1>                                                         (NB lines)
  *   <NB Bus Terminals>
  *   <VR Rx_Data> <VR Rx_Clock> <VR Tx_Data> <VR Tx_Clock> <VR BusNotifications, or -1> <maxSize Rx_Data>
  *       <maxSize Tx_Data> <NAME>                                       (NB lines)
@@ -217,6 +219,20 @@ static int read_config(reader_t *reader, config_t *config) {
         }
     }
 
+    if (read_count(reader, &config->nb_constants, "Boolean constants"))
+        return -1;
+    if (config->nb_constants) {
+        config->constants = calloc(config->nb_constants, sizeof(*config->constants));
+        if (!config->constants)
+            return reader_error(reader, "cannot allocate memory.");
+        for (size_t i = 0; i < config->nb_constants; i += 1) {
+            if (read_line(reader) || parse_vr(reader->line, &config->constants[i].vr, &end) ||
+                config->constants[i].vr == CONFIG_NO_VR || (strcmp(end, " 0") != 0 && strcmp(end, " 1") != 0))
+                return reader_error(reader, "expected '<VR> <0|1>'.");
+            config->constants[i].value = (end[1] == '1') ? fmi3True : fmi3False;
+        }
+    }
+
     if (read_count(reader, &config->nb_nodes, "Bus Terminals"))
         return -1;
     if (config->nb_nodes == 0)
@@ -292,6 +308,7 @@ void config_free(config_t *config) {
         free(config->parameters[i].value);
     }
     free(config->parameters);
+    free(config->constants);
     for (size_t i = 0; config->nodes && i < config->nb_nodes; i += 1)
         free(config->nodes[i].name);
     free(config->nodes);

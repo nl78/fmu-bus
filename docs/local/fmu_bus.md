@@ -1,6 +1,6 @@
 # Plan: `fmu-bus`, a generated FMI-LS-BUS Bus Simulation FMU
 
-**Created**: 7 December 2026 — **Status**: steps 1-6 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
+**Created**: 7 December 2026 — **Status**: steps 1-7 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
 **Reference**: FMI-LS-BUS 1.3 ([`v1.3.0-rc.1`](https://github.com/modelica/fmi-ls-bus/releases/tag/v1.3.0-rc.1), then the
 final 1.3.0)
 
@@ -375,6 +375,51 @@ whether the point-to-point segment forwards the `Configuration` of the partner o
 point-to-point; the encoding of the error input for Ethernet.
 
 ### Step 7 — FlexRay
+
+**Done.** Decisions (validated with the user, 2026-12-09):
+
+- `DeliveryOnBoundary`: JSON parameter `FLEXRAY_DELIVERY_ON_BOUNDARY` (default true), declared `output`/`constant` in the
+  Configuration Terminal of each node.
+- Frame time from the bit rate and the coding of ISO 17458: `FLEXRAY_BAUDRATE` (default 10 Mbit/s), TSS of `FLEXRAY_TSS`
+  bits (default 11), FSS, 10 bits per byte (with its BSS) for the header (5 bytes), the payload and the trailer (3), FES
+  (2 bits).
+- Dynamic segment: full minislot counting (an empty slot takes one minislot, a frame
+  ceil((frame time + dynamic slot idle time) / minislot)); a frame that no longer fits is kept for the same cycle of the
+  next iteration.
+- `ErrorInjection` = mask of Error Flags, applied once when its value changes to the next frame decided; the Bus Error
+  goes to the sender only for `TX_CONFLICT` alone, to every node otherwise; the frame is delivered only if the mask holds
+  `VALID_FRAME`.
+- A Transmit before the Start Communication: simulation error.
+- `FLEXRAY_CONFIG` per node: a Transmit or a Start Communication of a node not configured is a simulation error, the
+  nodes not configured yet (maybe not connected) do not block the others; the configurations must be identical but for
+  the Coldstart Node, otherwise simulation error.
+- Two nodes in the same slot, cycle and channel: both frames lost, `SYNTAX_ERROR` to every node, with `TX_CONFLICT` for
+  the senders.
+- `COLLISION_AVOIDANCE_SYMBOL`s received together: only the one with the smallest Slot ID goes.
+
+Implemented in `runtime/engine_flexray.c`: the first Start Communication fixes T_start and goes to every other node (a
+later one is ignored with a warning); a Transmit is for the next action point of its cycle and slot (valid window of the
+specification), the last one of a node before the action point is used, `Cancel` withdraws it; the frames are decided
+at their action point and delivered with their Confirm at the end of the slot, or of the frame. The dynamic segment of a
+cycle is planned again at each new frame or Cancel; the frames already decided keep their place. A frame whose slot can
+never be reached in the dynamic segment, or that is longer than the static payload or the maximum dynamic payload, gets
+a Format Error. Of the COLLISION_AVOIDANCE_SYMBOLs received together the smallest Slot ID goes; later in the same time
+instant a larger one is dropped and a smaller one goes too (the nodes keep the smallest, as the specification requires).
+The other symbols go at once. Runtime configuration: a section of Boolean constants answers `fmi3GetBoolean` for the
+`DeliveryOnBoundary` outputs (value references from 10000).
+
+Tests: static slot, delivery at the end of the frame, last is best and Transmit after the action point (next
+iteration), conflict, dynamic segment planned again when an earlier slot gets a frame, frame postponed to the next
+iteration, Cancel, configuration errors, collision avoidance symbols, injected masks. `fmutool -check` finds no error on
+a generated FlexRay FMU.
+
+Open point: the FlexRay demos of `tests/data/ls-bus-demos` still use the API of 1.1.0-alpha.1: their `FLEXRAY_CONFIG`
+has 35 bytes instead of the 37 of `v1.3.0-rc.1`, so the bus answers with a Format Error and stops at their first
+Transmit. The open point of the toolbox plan `ls_bus_1_3.md` (startup that stops after its first cycles) cannot be
+settled with `fmu-bus` until the demos are ported to the API of the RC.
+
+Limits: the symbol window and the NIT are not simulated (symbols go at once); the frames of the static segment are not
+checked against the slot ownership of the nodes beyond the conflict; channels A and B share the timing of the slot.
 
 - `Configuration` of type `FLEXRAY_CONFIG` mandatory at the first Event Mode; compatibility check between nodes,
   refusal of the simulation on incompatibility (the Bus Simulation then does not forward these operations).

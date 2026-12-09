@@ -10,6 +10,9 @@ IDEAL
 # Parameters: <NB>, then <NAME> <VALUE>
 1
 SOME_PARAMETER 1.5
+# Boolean constants: <NB>, then <VR> <0|1>
+1
+14 1
 # Bus Terminals: <NB>, then <VR Rx_Data> <VR Rx_Clock> <VR Tx_Data> <VR Tx_Clock> <VR BusNotifications> <maxSize Rx_Data> <maxSize Tx_Data> <NAME>
 3
 0 1 2 3 12 64 64 Node 1

@@ -76,5 +76,14 @@ extern int test_ethernet_collision_and_busy(void);
 extern int test_ethernet_injected_errors(void);
 extern int test_ethernet_point_to_point(void);
 extern int test_ethernet_configuration_errors(void);
+extern int test_flexray_static_slot(void);
+extern int test_flexray_delivery_at_end_of_frame(void);
+extern int test_flexray_last_is_best(void);
+extern int test_flexray_conflict(void);
+extern int test_flexray_dynamic_segment(void);
+extern int test_flexray_dynamic_postponed(void);
+extern int test_flexray_cancel_and_errors(void);
+extern int test_flexray_collision_avoidance_symbol(void);
+extern int test_flexray_injected_errors(void);
 
 #endif

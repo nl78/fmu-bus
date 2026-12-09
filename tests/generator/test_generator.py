@@ -86,7 +86,7 @@ def test_fmu_content(tmp_path, binaries):
 def test_runtime_configuration():
     lines = runtime_configuration(description(), "{token}").decode().splitlines()
     data = [line for line in lines if not line.startswith("#")]
-    assert data == ["{token}", "IDEAL", "-1", "0", "0", "2", "10 11 12 13 14 2048 2048 Node1",
+    assert data == ["{token}", "IDEAL", "-1", "0", "0", "0", "2", "10 11 12 13 14 2048 2048 Node1",
                     "15 16 17 18 19 100 100 Node2"]
 
 
@@ -117,7 +117,7 @@ def test_cli(tmp_path, capsys):
 def test_can_configuration():
     can = parse({"name": "Can", "bus": "CAN", "parameters": {"CAN_BAUDRATE": 250000}, "nodes": ["A"]})
     data = [line for line in runtime_configuration(can, "{t}").decode().splitlines() if not line.startswith("#")]
-    assert data == ["{t}", "CAN", "1", "1", "1", "CAN_BAUDRATE 250000", "1", "10 11 12 13 14 2048 2048 A"]
+    assert data == ["{t}", "CAN", "1", "1", "1", "CAN_BAUDRATE 250000", "0", "1", "10 11 12 13 14 2048 2048 A"]
 
 
 def test_ethernet_segment_terminal(tmp_path, binaries):
@@ -128,3 +128,22 @@ def test_ethernet_segment_terminal(tmp_path, binaries):
     assert segment.get("terminalKind") == "org.fmi-ls-bus.ethernet-segment-terminal"
     assert segment.get("matchingRule") == "none"
     assert [terminal.get("name") for terminal in segment.findall("Terminal")] == ["A", "B", "C"]
+
+
+def test_flexray_delivery_on_boundary(tmp_path, binaries):
+    flexray = parse({"name": "Fr", "bus": "FLEXRAY", "parameters": {"FLEXRAY_DELIVERY_ON_BOUNDARY": False},
+                     "nodes": ["A", "B"]})
+    fmu = generate(flexray, tmp_path / "Fr.fmu", binaries)
+    with zipfile.ZipFile(fmu) as archive:
+        md = ET.fromstring(archive.read("modelDescription.xml"))
+        terminals = ET.fromstring(archive.read("terminalsAndIcons/terminalsAndIcons.xml"))
+        config = archive.read("resources/fmu_bus.txt").decode()
+    variables = {variable.get("name"): variable for variable in md.find("ModelVariables")}
+    assert variables["B.Configuration.DeliveryOnBoundary"].get("valueReference") == "10001"
+    assert variables["B.Configuration.DeliveryOnBoundary"].get("start") == "false"
+    assert variables["B.Configuration.DeliveryOnBoundary"].get("variability") == "constant"
+    assert "10001" in [output.get("valueReference") for output in md.find("ModelStructure")]
+    members = {m.get("memberName") for m in terminals.find("Terminals")[1].iter("TerminalMemberVariable")}
+    assert "DeliveryOnBoundary" in members
+    assert "FLEXRAY_DELIVERY_ON_BOUNDARY 0" in config.splitlines()
+    assert "10001 0" in config.splitlines()

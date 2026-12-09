@@ -48,6 +48,18 @@ void importer_stop(importer_t *importer) {
 }
 
 
+fmi3Status importer_stage(importer_t *importer, size_t node, const void *data, size_t size) {
+    const fmi3ValueReference vr_clock = (fmi3ValueReference)(4 * node + 1);
+    const fmi3ValueReference vr_data = (fmi3ValueReference)(4 * node);
+    const fmi3Clock active = fmi3ClockActive;
+    const fmi3Binary value = data;
+
+    if (fmi3SetClock(importer->instance, &vr_clock, 1, &active) != fmi3OK)
+        return fmi3Error;
+    return fmi3SetBinary(importer->instance, &vr_data, 1, &size, &value, 1);
+}
+
+
 fmi3Status importer_send(importer_t *importer, size_t node, const void *data, size_t size) {
     const fmi3ValueReference vr_clock = (fmi3ValueReference)(4 * node + 1);
     const fmi3ValueReference vr_data = (fmi3ValueReference)(4 * node);

@@ -131,6 +131,12 @@ int test_bus_instantiate(void) {
         TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3GetBoolean(instance, vrs, 2, values, 2));
         TEST_ASSERT(values[0] && values[1]);
         TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3GetBoolean(instance, &none, 1, values, 1));
+        {
+            const fmi3ValueReference constant = 14;     /* Boolean constant of the configuration */
+            values[0] = fmi3False;
+            TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3GetBoolean(instance, &constant, 1, values, 1));
+            TEST_ASSERT(values[0]);
+        }
     }
     fmi3FreeInstance(instance);
     return 0;

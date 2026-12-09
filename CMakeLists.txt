@@ -38,6 +38,7 @@ set(FMU_BUS_SOURCES
     runtime/engine.c        runtime/engine.h
     runtime/engine_can.c
     runtime/engine_ethernet.c
+    runtime/engine_flexray.c
     runtime/engine_ideal.c
     runtime/engine_lin.c
     runtime/fmi3.c
@@ -95,6 +96,7 @@ if(BUILD_TESTING)
         tests/unit/test_can.c
         tests/unit/test_lin.c
         tests/unit/test_ethernet.c
+        tests/unit/test_flexray.c
         tests/unit/importer.c   tests/unit/importer.h
     )
     target_link_libraries(fmu_bus_tests PRIVATE fmu_bus_flags)

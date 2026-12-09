@@ -36,7 +36,6 @@ def test_max_size_of_the_bus():
     ({"network": None}, "network: None is not one of"),
     ({"busNotifications": True}, "busNotifications: the IDEAL bus sends no bus notification."),
     ({"parameters": {"CAN_BAUDRATE": 500000}}, "parameters/CAN_BAUDRATE: unknown parameter of the IDEAL bus"),
-    ({"bus": "FLEXRAY"}, "bus: the bus type FLEXRAY is not implemented yet."),
 ])
 def test_invalid(changes, message):
     with pytest.raises(DescriptionError) as error:

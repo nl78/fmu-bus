@@ -579,6 +579,12 @@ fmi3Status bus_get_boolean(bus_t *bus, fmi3ValueReference vr, fmi3Boolean *value
     const logger_t *logger = &bus->logger;
     size_t node;
 
+    for (size_t i = 0; i < bus->config.nb_constants; i += 1) {
+        if (bus->config.constants[i].vr == vr) {
+            *value = bus->config.constants[i].value;
+            return fmi3OK;
+        }
+    }
     if (bus_lookup(bus, vr, &node) != VR_BUS_NOTIFICATIONS) {
         LOGGER_ERROR("fmi3GetBoolean: %u is not the value reference of a Boolean variable.", (unsigned)vr);
         return fmi3Error;

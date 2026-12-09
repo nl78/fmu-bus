@@ -34,5 +34,6 @@ extern const engine_t engine_ideal;
 extern const engine_t engine_can;
 extern const engine_t engine_lin;
 extern const engine_t engine_ethernet;
+extern const engine_t engine_flexray;
 
 #endif
