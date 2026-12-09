@@ -18,6 +18,13 @@ cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
 
+The tests can also run under AddressSanitizer and UndefinedBehaviorSanitizer:
+
+```
+cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DFMU_BUS_SANITIZE=ON
+cmake --build build-asan && ./build-asan/fmu_bus_tests
+```
+
 Then copy the runtime into the Python package, where the generator takes it:
 
 ```

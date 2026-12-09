@@ -42,6 +42,18 @@ int importer_start(importer_t *importer, const char *resources, const char *toke
 }
 
 
+int importer_reset(importer_t *importer) {
+    if (fmi3Reset(importer->instance) != fmi3OK)
+        return 1;
+    importer->time = 0.0;
+    memset(importer->announced, 0, sizeof(importer->announced));
+    if (fmi3EnterInitializationMode(importer->instance, fmi3False, 0.0, 0.0, fmi3False, 0.0) != fmi3OK ||
+        fmi3ExitInitializationMode(importer->instance) != fmi3OK || update(importer) != fmi3OK)
+        return 1;
+    return 0;
+}
+
+
 void importer_stop(importer_t *importer) {
     fmi3FreeInstance(importer->instance);
     importer->instance = NULL;

@@ -11,20 +11,23 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 include(CTest)
 
-set(FMU_BUS_INCLUDE_DIRS
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/fmi3
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/ls-bus
-    ${CMAKE_CURRENT_SOURCE_DIR}/runtime
-)
+option(FMU_BUS_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer (tests)" OFF)
 
 # fmu_bus_flags: compilation settings shared by the runtime and its tests.
 add_library(fmu_bus_flags INTERFACE)
-target_include_directories(fmu_bus_flags INTERFACE ${FMU_BUS_INCLUDE_DIRS})
+# The copied headers are not edited: their warnings are not ours.
+target_include_directories(fmu_bus_flags SYSTEM INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include/fmi3
+                                                          ${CMAKE_CURRENT_SOURCE_DIR}/include/ls-bus)
+target_include_directories(fmu_bus_flags INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/runtime)
 if(MSVC)
     target_compile_options(fmu_bus_flags INTERFACE /W4)
     target_compile_definitions(fmu_bus_flags INTERFACE _CRT_SECURE_NO_WARNINGS)
 else()
-    target_compile_options(fmu_bus_flags INTERFACE -Wall -Wextra)
+    target_compile_options(fmu_bus_flags INTERFACE -Wall -Wextra -Wpedantic)
+    if(FMU_BUS_SANITIZE)
+        target_compile_options(fmu_bus_flags INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(fmu_bus_flags INTERFACE -fsanitize=address,undefined)
+    endif()
 endif()
 
 # -----------------------------------------------------------------------------
@@ -48,6 +51,9 @@ set(FMU_BUS_SOURCES
 
 add_library(fmu_bus SHARED ${FMU_BUS_SOURCES})
 target_link_libraries(fmu_bus PRIVATE fmu_bus_flags)
+if(UNIX AND NOT APPLE)
+    target_link_libraries(fmu_bus_flags INTERFACE m)     # ceil(), fabs()
+endif()
 set_target_properties(fmu_bus PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
 
 # Platform tuple of FMI 3.0 (§2.5.1.1): <arch>-<sys>.
@@ -97,6 +103,7 @@ if(BUILD_TESTING)
         tests/unit/test_lin.c
         tests/unit/test_ethernet.c
         tests/unit/test_flexray.c
+        tests/unit/test_robustness.c
         tests/unit/importer.c   tests/unit/importer.h
     )
     target_link_libraries(fmu_bus_tests PRIVATE fmu_bus_flags)

@@ -1,6 +1,6 @@
 # Plan: `fmu-bus`, a generated FMI-LS-BUS Bus Simulation FMU
 
-**Created**: 7 December 2026 — **Status**: steps 1-7 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
+**Created**: 7 December 2026 — **Status**: steps 1-8 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
 **Reference**: FMI-LS-BUS 1.3 ([`v1.3.0-rc.1`](https://github.com/modelica/fmi-ls-bus/releases/tag/v1.3.0-rc.1), then the
 final 1.3.0)
 
@@ -436,6 +436,25 @@ parameter; the scope of the dynamic segment (minislot counting, latest transmiss
 input for FlexRay.
 
 ### Step 8 — Cross-platform and robustness
+
+**Done, for macOS only.** Decisions (validated with the user, 2026-12-09): macOS only for now, Linux and Windows are
+postponed; the runtime binaries in `fmu_bus/resources/<platform>/` are not versioned; on macOS the binary of the
+architecture of the machine (`aarch64-darwin`).
+
+Done:
+- Option `FMU_BUS_SANITIZE` (AddressSanitizer and UndefinedBehaviorSanitizer); the 49 native tests run clean under it.
+- `-Wpedantic`; the copied headers are included as `SYSTEM` (their warnings, such as the flexible array member in a
+  union of `fmi3LsBusEthernet.h`, are not ours).
+- Robustness test: each engine receives 400 pseudo-random operations (known op codes with right or wrong lengths,
+  random arguments), with random error injections, steps and resets; the bus must answer some of them and never crash.
+  Found on the way: the first version of the test created a new instance after `fmi3Reset` instead of initializing the
+  same one (`importer_reset` now does it).
+- Test of `fmi3SetDebugLogging`: the events are logged only when the category `logEvents` is enabled.
+- Portability read through: `libm` linked on Linux (`ceil`, `fabs`), `_CRT_SECURE_NO_WARNINGS` and `/std:c11` for MSVC,
+  `__attribute__` defined away on Windows, `install(... RUNTIME ...)` for the DLL. Not compiled on Linux or Windows.
+- LS-BUS 1.3.0 final: not released (checked 2026-12-09, `v1.3.0-rc.1` is the last tag).
+
+Postponed: build and tests on Linux and Windows, FMUs with the binaries of several platforms.
 
 - Build and run the tests on Linux and Windows; generator test producing one FMU with the three platforms.
 - Reset/terminate, buffers at their limits, operations with invalid lengths (`Format Error`), logging levels.

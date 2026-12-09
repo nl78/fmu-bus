@@ -259,6 +259,41 @@ int test_bus_tx_overflow(void) {
 }
 
 
+/* The events are logged only once fmi3SetDebugLogging enabled the category logEvents (or every category). */
+int test_bus_debug_logging(void) {
+    log_t log;
+    fmi3Instance instance = instantiate(&log, TOKEN, fmi3True);
+    unsigned char operation[12];
+    const fmi3String events = "logEvents";
+    const fmi3String errors = "logStatusError";
+    int messages;
+
+    TEST_ASSERT(instance != NULL);
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(0, step_to_event(instance, 0.0, 0.1));
+    make_operation(operation, 0x10, "abcd");
+    memset(log.last, 0, sizeof(log.last));
+    TEST_ASSERT_EQUAL_INT(0, set_rx(instance, 1, 0, operation, sizeof(operation)));
+    TEST_ASSERT_EQUAL_INT(0, update_discrete_states(instance));
+    TEST_ASSERT(log.last[0] == '\0');                                       /* nothing logged */
+
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3SetDebugLogging(instance, fmi3True, 1, &errors));
+    TEST_ASSERT_EQUAL_INT(0, set_rx(instance, 1, 0, operation, sizeof(operation)));
+    TEST_ASSERT_EQUAL_INT(0, update_discrete_states(instance));
+    TEST_ASSERT(log.last[0] == '\0');                                       /* logEvents not enabled */
+
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3SetDebugLogging(instance, fmi3True, 1, &events));
+    TEST_ASSERT_EQUAL_INT(0, set_rx(instance, 1, 0, operation, sizeof(operation)));
+    TEST_ASSERT_EQUAL_INT(0, update_discrete_states(instance));
+    TEST_ASSERT(strstr(log.last, "received from 'Node 1'") != NULL || strstr(log.last, "delivery") != NULL);
+
+    messages = log.errors + log.warnings;
+    TEST_ASSERT_EQUAL_INT(0, messages);
+    fmi3FreeInstance(instance);
+    return 0;
+}
+
+
 int test_bus_reset(void) {
     log_t log;
     fmi3Instance instance = instantiate(&log, TOKEN, fmi3True);

@@ -50,6 +50,7 @@ extern int test_bus_ideal_delivery(void);
 extern int test_bus_format_error(void);
 extern int test_bus_tx_overflow(void);
 extern int test_bus_reset(void);
+extern int test_bus_debug_logging(void);
 extern int test_can_frame_classical(void);
 extern int test_can_frame_fd(void);
 extern int test_can_frame_rules(void);
@@ -85,5 +86,6 @@ extern int test_flexray_dynamic_postponed(void);
 extern int test_flexray_cancel_and_errors(void);
 extern int test_flexray_collision_avoidance_symbol(void);
 extern int test_flexray_injected_errors(void);
+extern int test_robustness_random_operations(void);
 
 #endif

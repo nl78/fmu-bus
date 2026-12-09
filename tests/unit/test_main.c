@@ -23,6 +23,7 @@ static const struct {
     { "bus_format_error",   test_bus_format_error },
     { "bus_tx_overflow",    test_bus_tx_overflow },
     { "bus_reset",          test_bus_reset },
+    { "bus_debug_logging",  test_bus_debug_logging },
     { "can_frame_classical", test_can_frame_classical },
     { "can_frame_fd", test_can_frame_fd },
     { "can_frame_rules", test_can_frame_rules },
@@ -58,6 +59,7 @@ static const struct {
     { "flexray_cancel_and_errors", test_flexray_cancel_and_errors },
     { "flexray_collision_avoidance_symbol", test_flexray_collision_avoidance_symbol },
     { "flexray_injected_errors", test_flexray_injected_errors },
+    { "robustness_random_operations", test_robustness_random_operations },
 };
 
 

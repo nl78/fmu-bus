@@ -39,6 +39,8 @@ typedef struct {
 
 extern int importer_start(importer_t *importer, const char *resources, const char *token, size_t nb_nodes);
 extern void importer_stop(importer_t *importer);
+/* fmi3Reset, then the initialization again: in Event Mode at time 0. */
+extern int importer_reset(importer_t *importer);
 extern fmi3Status importer_send(importer_t *importer, size_t node, const void *data, size_t size);
 /* Like importer_send(), without ending the super-dense time instant: the next importer_send() ends it. */
 extern fmi3Status importer_stage(importer_t *importer, size_t node, const void *data, size_t size);
