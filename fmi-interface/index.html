@@ -22,7 +22,7 @@
         
       
       
-      <link rel="icon" href="../assets/images/favicon.png">
+      <link rel="icon" href="../assets/logo.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
@@ -94,8 +94,7 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href=".." title="fmu-bus" class="md-header__button md-logo" aria-label="fmu-bus" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 2c-1.11 0-2 .89-2 2v3c0 1.11.89 2 2 2h1v2H2v2h4v2H5c-1.11 0-2 .89-2 2v3c0 1.11.89 2 2 2h4c1.11 0 2-.89 2-2v-3c0-1.11-.89-2-2-2H8v-2h8v2h-1c-1.11 0-2 .89-2 2v3c0 1.11.89 2 2 2h4c1.11 0 2-.89 2-2v-3c0-1.11-.89-2-2-2h-1v-2h4v-2h-9V9h1c1.11 0 2-.89 2-2V4c0-1.11-.89-2-2-2zm0 2h4v3h-4zM5 17h4v3H5zm10 0h4v3h-4z"/></svg>
+  <img src="../assets/logo.svg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -360,8 +359,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href=".." title="fmu-bus" class="md-nav__button md-logo" aria-label="fmu-bus" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 2c-1.11 0-2 .89-2 2v3c0 1.11.89 2 2 2h1v2H2v2h4v2H5c-1.11 0-2 .89-2 2v3c0 1.11.89 2 2 2h4c1.11 0 2-.89 2-2v-3c0-1.11-.89-2-2-2H8v-2h8v2h-1c-1.11 0-2 .89-2 2v3c0 1.11.89 2 2 2h4c1.11 0 2-.89 2-2v-3c0-1.11-.89-2-2-2h-1v-2h4v-2h-9V9h1c1.11 0 2-.89 2-2V4c0-1.11-.89-2-2-2zm0 2h4v3h-4zM5 17h4v3H5zm10 0h4v3h-4z"/></svg>
+  <img src="../assets/logo.svg" alt="logo">
 
     </a>
     fmu-bus
@@ -546,6 +544,17 @@
     <span class="md-ellipsis">
       
         Terminals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#icon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Icon
       
     </span>
   </a>
@@ -868,6 +877,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#icon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Icon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#clocks-and-time" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -923,8 +943,27 @@
 <h1 id="fmi-interface">FMI interface<a class="headerlink" href="#fmi-interface" title="Permanent link">&para;</a></h1>
 <p>A generated FMU is an FMI 3.0 Co-Simulation FMU with <code>hasEventMode="true"</code> and
 <code>canHandleVariableCommunicationStepSize="true"</code>; it cannot get or set its state. It must be instantiated with
-<code>eventModeUsed = true</code>: its Tx clocks tick in Event Mode only.</p>
+<code>eventModeUsed = true</code>: its Tx clocks tick in Event Mode only. With FMPy, simulate with
+<code>simulate_fmu(..., use_event_mode=True)</code>.</p>
 <h2 id="variables">Variables<a class="headerlink" href="#variables" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Value reference</th>
+<th>Causality</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>time</code></td>
+<td>0</td>
+<td>independent, Float64</td>
+<td>Simulation time: the independent variable that FMI 3.0 requires (§2.4.7.4).</td>
+</tr>
+</tbody>
+</table>
 <p>For each Bus Terminal <code>&lt;node&gt;</code>:</p>
 <table>
 <thead>
@@ -1029,6 +1068,8 @@ to the error again.</p>
 <p><code>terminalsAndIcons/terminalsAndIcons.xml</code> declares one Bus Terminal (<code>org.fmi-ls-bus.network-terminal</code>, matching rule
 <code>org.fmi-ls-bus.transceiver</code>) per node, with a nested Configuration Terminal for its constants. The Bus Terminals of an
 Ethernet bus are grouped by an Ethernet Segment Terminal named after the FMU.</p>
+<h2 id="icon">Icon<a class="headerlink" href="#icon" title="Permanent link">&para;</a></h2>
+<p>The FMU carries the logo of fmu-bus as its icon: <code>terminalsAndIcons/icon.png</code> (256 × 256, FMI 3.0 §2.4.10).</p>
 <h2 id="clocks-and-time">Clocks and time<a class="headerlink" href="#clocks-and-time" title="Permanent link">&para;</a></h2>
 <p>The FMU announces the next tick of each <code>Tx_Clock</code> with <code>fmi3GetIntervalDecimal</code>:</p>
 <ul>
