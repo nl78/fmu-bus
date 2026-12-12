@@ -72,7 +72,8 @@ fmu-bus description.json -o Bus.fmu
 
 ## License
 
-fmu-bus is free software, under the GNU General Public License version 3 or later (`LICENSE.md`).
+fmu-bus is free software, under the GNU General Public License version 3 (`LICENSE.md`, full text in `COPYING`).
+Each generated FMU contains the runtime of fmu-bus: it holds these licenses in `documentation/licenses/`.
 
 It includes the headers of FMI 3.0 (`include/fmi3`) and of FMI-LS-BUS (`include/ls-bus`), under the BSD 2-Clause
 License (`include/ls-bus/LICENSE.txt`, and the header of each FMI file). The FMUs of `demo/nodes/original` are the demos
