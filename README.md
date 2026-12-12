@@ -1,3 +1,5 @@
+<img src="fmu_bus/icons/icon.svg" alt="fmu-bus" width="96" align="right">
+
 # fmu-bus
 
 [![CI](https://github.com/nl78/fmu-bus/actions/workflows/ci.yml/badge.svg)](https://github.com/nl78/fmu-bus/actions/workflows/ci.yml)

@@ -44,8 +44,12 @@ def test_fmu_content(tmp_path, binaries):
             MANIFEST_PATH,
             "modelDescription.xml",
             "resources/fmu_bus.txt",
+            "terminalsAndIcons/icon.png",
+            "terminalsAndIcons/icon.svg",
             "terminalsAndIcons/terminalsAndIcons.xml",
         ]
+        assert archive.read("terminalsAndIcons/icon.png").startswith(b"\x89PNG")
+        assert b"<svg" in archive.read("terminalsAndIcons/icon.svg")
         md = ET.fromstring(archive.read("modelDescription.xml"))
         terminals = ET.fromstring(archive.read("terminalsAndIcons/terminalsAndIcons.xml"))
         manifest = ET.fromstring(archive.read(MANIFEST_PATH))

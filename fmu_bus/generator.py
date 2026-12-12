@@ -260,6 +260,9 @@ def generate(description: Description, output: Path, binaries_directory: Path | 
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as fmu:
         fmu.writestr("modelDescription.xml", model_description(description, token, date))
         fmu.writestr("terminalsAndIcons/terminalsAndIcons.xml", terminals_and_icons(description))
+        # Icon of the FMU (FMI 3.0 §2.4.10): the PNG, and the SVG which requires it.
+        for name in ("icon.png", "icon.svg"):
+            fmu.writestr(f"terminalsAndIcons/{name}", resources.files(__package__).joinpath("icons", name).read_bytes())
         fmu.writestr(MANIFEST_PATH, manifest())
         fmu.writestr(f"resources/{CONFIG_FILENAME}", runtime_configuration(description, token))
         for platform, library in binaries.items():

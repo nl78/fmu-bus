@@ -50,6 +50,11 @@ Other values are ignored with a warning. The effect of each error is described w
 `org.fmi-ls-bus.transceiver`) per node, with a nested Configuration Terminal for its constants. The Bus Terminals of an
 Ethernet bus are grouped by an Ethernet Segment Terminal named after the FMU.
 
+## Icon
+
+The FMU carries the logo of fmu-bus as its icon: `terminalsAndIcons/icon.png` (256 × 256) and
+`terminalsAndIcons/icon.svg` (FMI 3.0 §2.4.10).
+
 ## Clocks and time
 
 The FMU announces the next tick of each `Tx_Clock` with `fmi3GetIntervalDecimal`:

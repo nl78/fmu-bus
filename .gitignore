@@ -8,3 +8,4 @@ build-*/
 .idea/
 fmu_bus/_version.py
 dist/
+tmp/

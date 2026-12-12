@@ -43,8 +43,9 @@ theme:
     - navigation.tracking
     - search.highlight
     - search.suggest
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
   icon:
-    logo: material/lan
     repo: fontawesome/brands/github
 
 extra:

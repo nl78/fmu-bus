@@ -29,7 +29,7 @@ include = ["fmu_bus*"]
 testpaths = ["tests/generator", "tests/integration", "tests/tools"]
 
 [tool.setuptools.package-data]
-fmu_bus = ["schema/*.json", "resources/*/*"]
+fmu_bus = ["schema/*.json", "resources/*/*", "icons/*"]
 
 [tool.setuptools_scm]
 # Generated at build time (and by editable installs), read by fmu_bus/__init__.py; not tracked by git.
