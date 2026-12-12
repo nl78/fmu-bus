@@ -976,7 +976,7 @@
 
 <h1 id="demo-with-fmi-ls-bus-examples">Demo with fmi-ls-bus-examples<a class="headerlink" href="#demo-with-fmi-ls-bus-examples" title="Permanent link">&para;</a></h1>
 <p>The same two Network FMUs of the FMI-LS-BUS examples (<a href="https://github.com/modelica/fmi-ls-bus-examples">fmi-ls-bus-examples</a>) 
-are simulated with four buses, in an FMU Container of the toolbox:</p>
+are simulated with three buses, in an FMU Container of the toolbox:</p>
 <table>
 <thead>
 <tr>
@@ -996,10 +996,6 @@ are simulated with four buses, in an FMU Container of the toolbox:</p>
 <tr>
 <td><strong>realistic</strong></td>
 <td>the bus of fmu-bus of the network: <a href="../buses/can/">CAN</a>, <a href="../buses/lin/">LIN</a>, <a href="../buses/ethernet/">Ethernet</a>, <a href="../buses/flexray/">FlexRay</a></td>
-</tr>
-<tr>
-<td><strong>realistic, fixed nodes</strong></td>
-<td>the same bus, with the nodes fixed to follow FMI-LS-BUS 1.3.0-rc.1 (see <a href="../getting-started/#try-the-demo">Try the demo</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -1072,8 +1068,8 @@ delivered</em>: operations written by the bus in the <code>Tx_Data</code> of the
 <li>The realistic bus warns that both nodes send the same arbitration field (ID 1) at the same time.</li>
 </ul>
 <h2 id="lin">LIN<a class="headerlink" href="#lin" title="Permanent link">&para;</a></h2>
-<p>Both nodes (example) send a whole frame (Header and Response in one operation) with the ID 1 at 0.3, 0.6... 1.8 s.
-The fixed nodes are a Commander, which sends the Header, and a Responder, which sends the Response.</p>
+<p>Node 1 is the LIN Commander (<code>IsCommander</code>): it sends a Header with the ID 1 at 0.3, 0.6... 1.8 s; node 2, the
+Responder, sends the Response at the end of its next step (1 ms). Both configure 19200 bit/s and their <code>NODE_TYPE</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1095,7 +1091,7 @@ The fixed nodes are a Commander, which sends the Header, and a Responder, which 
 <td>12</td>
 <td>12</td>
 <td>0</td>
-<td>0.304375, 0.30875</td>
+<td>0.302292, 0.307375</td>
 <td>0</td>
 </tr>
 <tr>
@@ -1105,21 +1101,11 @@ The fixed nodes are a Commander, which sends the Header, and a Responder, which 
 <td>12</td>
 <td>0</td>
 <td>0</td>
-<td>0.3, 0.3</td>
+<td>0.3, 0.301</td>
 <td>0</td>
 </tr>
 <tr>
 <td>realistic</td>
-<td>error: t=0.3 s: 'Node1' transmits before configuring its NODE_TYPE.</td>
-<td>0</td>
-<td>0</td>
-<td>0</td>
-<td>0</td>
-<td>-</td>
-<td>0</td>
-</tr>
-<tr>
-<td>realistic, fixed nodes</td>
 <td>ok</td>
 <td>12</td>
 <td>12</td>
@@ -1131,10 +1117,10 @@ The fixed nodes are a Commander, which sends the Header, and a Responder, which 
 </tbody>
 </table>
 <ul>
-<li>The reference and the ideal bus accept the whole frames of the example nodes, which FMI-LS-BUS does not define; the
-  realistic bus refuses them, as it refuses a node without <code>NODE_TYPE</code>.</li>
-<li>With the fixed nodes, the 6 Headers and the 6 Responses are delivered and confirmed: the Header at 0.3 + 34 bits at
-  19200 bit/s (0.301771 s), the Response after the step of the Responder (1 ms) and its 50 bits (0.304604 s).</li>
+<li>The three buses deliver the 6 Headers and the 6 Responses; the reference and the realistic bus confirm them.</li>
+<li>The realistic bus counts the bits of the Header (34 bits at 19200 bit/s: 0.301771 s) and of the Response, sent after
+  the step of the Responder (50 bits: 0.304604 s); the reference counts its own durations (0.302292, 0.307375 s); the
+  ideal bus delivers each part when it is sent.</li>
 </ul>
 <h2 id="ethernet">Ethernet<a class="headerlink" href="#ethernet" title="Permanent link">&para;</a></h2>
 <p>Both nodes send a frame of 46 bytes at 0.3, 0.6... 1.8 s.</p>
@@ -1174,16 +1160,6 @@ The fixed nodes are a Commander, which sends the Header, and a Responder, which 
 </tr>
 <tr>
 <td>realistic</td>
-<td>error: t=0.3 s: 'Node1' transmits before sending its Configuration.</td>
-<td>0</td>
-<td>0</td>
-<td>0</td>
-<td>2</td>
-<td>-</td>
-<td>0</td>
-</tr>
-<tr>
-<td>realistic, fixed nodes</td>
 <td>ok</td>
 <td>12</td>
 <td>12</td>
@@ -1194,10 +1170,10 @@ The fixed nodes are a Commander, which sends the Header, and a Responder, which 
 </tr>
 </tbody>
 </table>
+<p>Each node sends its <code>Configuration</code> (<code>100BASE-T1</code>) before its first frame.</p>
 <ul>
 <li>The ideal and the realistic bus send their own <code>Configuration</code> to each node at their start (2 delivered).</li>
-<li>The realistic bus refuses a node that transmits before its <code>Configuration</code>.</li>
-<li>With the fixed nodes, the times match the reference (72 bytes at 100 Mbit/s: 5.76 µs, shown rounded to the
+<li>The times of the realistic bus match the reference (72 bytes at 100 Mbit/s: 5.76 µs, shown rounded to the
   microsecond), but the two frames of the point-to-point segment go at the same time (full duplex), whereas the
   reference sends them one after the other.</li>
 </ul>
@@ -1240,16 +1216,6 @@ static and dynamic slots for 50 ms.</p>
 </tr>
 <tr>
 <td>realistic</td>
-<td>error: t=0.012 s: 'Node1' sends a Start Communication before its FLEXRAY_CONFIG.</td>
-<td>0</td>
-<td>0</td>
-<td>0</td>
-<td>0</td>
-<td>-</td>
-<td>3</td>
-</tr>
-<tr>
-<td>realistic, fixed nodes</td>
 <td>ok</td>
 <td>108</td>
 <td>108</td>
@@ -1261,22 +1227,19 @@ static and dynamic slots for 50 ms.</p>
 </tbody>
 </table>
 <ul>
-<li>The realistic bus with the fixed nodes gives the same deliveries as the reference, at the same times (end of the
-  slot, <code>DeliveryOnBoundary</code>), with the same confirmations.</li>
+<li>The realistic bus gives the same deliveries as the reference, at the same times (end of the slot,
+  <code>DeliveryOnBoundary</code>), with the same confirmations.</li>
 <li>The ideal bus delivers the frames when the nodes send them, a slot earlier, without confirmation; it delivers one
   frame more, sent at the last instant (0.05 s), which the reference delivers at the end of its slot, after the end of
   the simulation.</li>
-<li>The example nodes use the API of 1.1.0-alpha.1: their <code>FLEXRAY_CONFIG</code> (35 bytes instead of 37) gets a Format Error
-  (the 3 warnings), then the realistic bus refuses their Start Communication.</li>
 </ul>
 <h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Ideal bus</strong>: the nodes receive the same frames as with the reference, at once, without confirmation. It takes the
   example nodes as they are.</li>
-<li><strong>Realistic bus</strong>: with nodes that follow FMI-LS-BUS 1.3.0-rc.1, it delivers and confirms the frames as the reference
-  does, with its own timing (CAN: bit stuffing; Ethernet: full duplex point-to-point; LIN: Header and Response); for
-  FlexRay the deliveries are the same as the ones of the reference. It refuses the example nodes LIN, Ethernet and
-  FlexRay, which do not follow the specification.</li>
+<li><strong>Realistic bus</strong>: the example nodes follow FMI-LS-BUS 1.3.0-rc.1; it delivers and confirms the frames as the
+  reference does, with its own timing (CAN: bit stuffing; Ethernet: full duplex point-to-point; LIN: Header and
+  Response); for FlexRay the deliveries are the same as the ones of the reference.</li>
 </ul>
 
 
