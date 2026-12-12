@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#comparison-with-fmi-ls-bus-examples" class="md-skip">
+        <a href="#demo-with-fmi-ls-bus-examples" class="md-skip">
           Skip to content
         </a>
       
@@ -974,9 +974,9 @@
   
 
 
-<h1 id="comparison-with-fmi-ls-bus-examples">Comparison with fmi-ls-bus-examples<a class="headerlink" href="#comparison-with-fmi-ls-bus-examples" title="Permanent link">&para;</a></h1>
-<p>The same two Network FMUs of the FMI-LS-BUS examples (<a href="https://github.com/modelica/fmi-ls-bus-examples">fmi-ls-bus-examples</a>,
-as the FMU Manipulation Toolbox ships them) are simulated with four buses, in an FMU Container of the toolbox:</p>
+<h1 id="demo-with-fmi-ls-bus-examples">Demo with fmi-ls-bus-examples<a class="headerlink" href="#demo-with-fmi-ls-bus-examples" title="Permanent link">&para;</a></h1>
+<p>The same two Network FMUs of the FMI-LS-BUS examples (<a href="https://github.com/modelica/fmi-ls-bus-examples">fmi-ls-bus-examples</a>) 
+are simulated with four buses, in an FMU Container of the toolbox:</p>
 <table>
 <thead>
 <tr>
@@ -987,7 +987,7 @@ as the FMU Manipulation Toolbox ships them) are simulated with four buses, in an
 <tbody>
 <tr>
 <td><strong>reference</strong></td>
-<td>the Bus Simulation of the examples</td>
+<td>the Bus Simulation of the ls-bus-examples</td>
 </tr>
 <tr>
 <td><strong>ideal</strong></td>
@@ -1005,10 +1005,12 @@ as the FMU Manipulation Toolbox ships them) are simulated with four buses, in an
 </table>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python demo/compare.py                  # every bus; or: python demo/compare.py can flexray
 </code></pre></div>
-<p>The script needs what the <a href="../getting-started/#try-the-demo">demo</a> needs. It writes the tables below in
-<code>demo/build/comparison.md</code>, and for each simulation its container, datalog and log in <code>demo/build/comparison/</code>. The
-operations delivered by the bus are read from the datalog of the container (as <code>datalog2pcap</code> does: one operation per
-activation of the <code>Tx_Clock</code>), the frames received from the logs of the nodes.</p>
+<p>The script has the prerequisites of the <a href="../getting-started/#try-the-demo">demo</a>: fmu-bus installed with
+<code>.[integration]</code>, its runtime installed (<code>cmake --install build</code>) and a C compiler. It builds the nodes and the buses
+itself (it runs <code>demo/build.py --no-simulate</code> first), so the demo need not be run before.</p>
+<p>It writes the tables below in <code>demo/build/comparison.md</code>, and for each simulation its container, datalog and log in
+<code>demo/build/comparison/</code>. The operations delivered by the bus are read from the datalog of the container (as
+<code>datalog2pcap</code> does: one operation per activation of the <code>Tx_Clock</code>), the frames received from the logs of the nodes.</p>
 <p>Columns: <em>Frames received by the nodes</em>: as the nodes log them; <em>Transmit delivered</em>, <em>Confirm</em>, <em>Configuration
 delivered</em>: operations written by the bus in the <code>Tx_Data</code> of the nodes; <em>First deliveries</em>: times of the first two
 <code>Transmit</code> delivered; <em>Bus warnings</em>: warnings logged by the bus.</p>
