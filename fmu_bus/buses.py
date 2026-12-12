@@ -30,8 +30,13 @@ class BusType:
     parameters: dict = field(default_factory=dict)
 
 
+ETHERNET_PHY = Parameter(str, None, "PHY of the segment, as named by IEEE 802.3 aPhyType, which gives its bit rate "
+                                    "(100BASE-T1).", pattern=r"[0-9]+(\.[0-9]+)?G?BASE.+")
+
 BUS_TYPES = {
-    "IDEAL": BusType("IDEAL", implemented=True, error_input=False, notifications=False),
+    # The ideal bus sends its own Configuration to Ethernet nodes: ETHERNET_PHY, with the network ETHERNET only.
+    "IDEAL": BusType("IDEAL", implemented=True, error_input=False, notifications=False,
+                     parameters={"ETHERNET_PHY": ETHERNET_PHY}),
     "CAN": BusType("CAN", implemented=True, error_input=True, notifications=True, parameters={
         "CAN_BAUDRATE": Parameter(int, 1, "Default bit rate of Classical CAN and of the arbitration phase, in bit/s "
                                           "(500000)."),
@@ -44,8 +49,7 @@ BUS_TYPES = {
                                                        "NO_RESPONSE_ERROR, in bits (126: the longest Response)."),
     }),
     "ETHERNET": BusType("ETHERNET", implemented=True, error_input=True, notifications=True, parameters={
-        "ETHERNET_PHY": Parameter(str, None, "PHY of the segment, as named by IEEE 802.3 aPhyType, which gives its bit "
-                                             "rate (100BASE-T1).", pattern=r"[0-9]+(\.[0-9]+)?G?BASE.+"),
+        "ETHERNET_PHY": ETHERNET_PHY,
         "ETHERNET_COLLISION_WINDOW": Parameter(float, 1, "Multidrop: a Transmit that starts within this time after "
                                                          "the start of the frame on the medium collides with it, in "
                                                          "bits (512)."),

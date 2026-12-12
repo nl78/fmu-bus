@@ -1,0 +1,13 @@
+# Version 1
+{test-ideal-ethernet}
+IDEAL
+-1
+-1
+0
+2
+NETWORK ETHERNET
+ETHERNET_PHY 10BASE-T1S
+0
+2
+0 1 2 3 -1 256 256 Node1
+4 5 6 7 -1 256 256 Node2

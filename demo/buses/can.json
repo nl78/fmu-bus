@@ -1,0 +1,1 @@
+{"name": "CanBus", "description": "CAN bus of the demo", "bus": "CAN", "nodes": ["Node1", "Node2"]}

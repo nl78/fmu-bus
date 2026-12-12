@@ -9,7 +9,7 @@
 | `fmu_bus/` | Python package: schema and checks of the description, generator, command line tool |
 | `tests/unit/` | native tests (CTest), with a minimal importer (`importer.c`) |
 | `tests/generator/` | tests of the generator (pytest) |
-| `fmu_bus/icons/` | icon of the FMUs (`icon.png`) and logo (`icon.svg`), drawn by `tools/make_icon.py` (Pillow) |
+| `fmu_bus/icons/` | icon of the FMUs (`icon.png`, `icon.svg`), drawn by `tools/make_icon.py` (Pillow) with the logo and favicon of the documentation (`docs/assets/`) |
 | `tests/integration/` | the generated FMUs in the FMU Manipulation Toolbox (checker, container) |
 
 ## Engines

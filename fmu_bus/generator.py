@@ -216,9 +216,12 @@ def runtime_configuration(description: Description, token: str) -> bytes:
         "# Bus notifications: 0 or 1",
         "1" if description.bus_notifications else "0",
         "# Parameters: <NB>, then <NAME> <VALUE>",
-        str(len(description.parameters)),
     ]
-    lines += [f"{name} {_format_parameter(value)}" for name, value in sorted(description.parameters.items())]
+    parameters = dict(description.parameters)
+    if description.bus.name == "IDEAL":
+        parameters["NETWORK"] = description.network      # the operations of configuration it keeps for itself
+    lines.append(str(len(parameters)))
+    lines += [f"{name} {_format_parameter(value)}" for name, value in sorted(parameters.items())]
     constants = boolean_constants(description)
     lines += ["# Boolean constants: <NB>, then <VR> <0|1>", str(len(constants))]
     lines += [f"{vr} {1 if value else 0}" for vr, _, value in constants]

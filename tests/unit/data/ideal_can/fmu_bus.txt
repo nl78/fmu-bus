@@ -1,0 +1,13 @@
+# Version 1
+{test-ideal-can}
+IDEAL
+-1
+-1
+0
+1
+NETWORK CAN
+0
+3
+0 1 2 3 -1 256 256 Node1
+4 5 6 7 -1 256 256 Node2
+8 9 10 11 -1 256 256 Node3

@@ -44,7 +44,7 @@ theme:
     - search.highlight
     - search.suggest
   logo: assets/logo.svg
-  favicon: assets/logo.svg
+  favicon: assets/favicon.svg
   icon:
     repo: fontawesome/brands/github
 
@@ -74,13 +74,15 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Getting started: getting-started.md
-  - Description of the network: description.md
-  - FMI interface: fmi-interface.md
+  - Usage:
+    - Getting started: getting-started.md
+    - Demo: demo.md
+    - Description of the network: description.md
+    - FMI interface: fmi-interface.md
   - Buses:
-      - CAN, CAN FD, CAN XL: buses/can.md
-      - LIN: buses/lin.md
-      - Ethernet: buses/ethernet.md
-      - FlexRay: buses/flexray.md
-      - Ideal bus: buses/ideal.md
+    - CAN, CAN FD, CAN XL: buses/can.md
+    - LIN: buses/lin.md
+    - Ethernet: buses/ethernet.md
+    - FlexRay: buses/flexray.md
+    - Ideal bus: buses/ideal.md
   - Development: development.md

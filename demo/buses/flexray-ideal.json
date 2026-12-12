@@ -1,0 +1,1 @@
+{"name": "FlexRayIdealBus", "description": "Ideal bus with the MIME type of FlexRay", "bus": "IDEAL", "network": "FLEXRAY", "nodes": ["Node1", "Node2"]}

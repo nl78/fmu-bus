@@ -91,7 +91,7 @@ def test_fmu_content(tmp_path, binaries):
 def test_runtime_configuration():
     lines = runtime_configuration(description(), "{token}").decode().splitlines()
     data = [line for line in lines if not line.startswith("#")]
-    assert data == ["{token}", "IDEAL", "-1", "0", "0", "0", "0", "2", "10 11 12 13 14 2048 2048 Node1",
+    assert data == ["{token}", "IDEAL", "-1", "0", "0", "1", "NETWORK LIN", "0", "2", "10 11 12 13 14 2048 2048 Node1",
                     "15 16 17 18 19 100 100 Node2"]
 
 

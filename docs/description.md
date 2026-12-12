@@ -38,6 +38,7 @@ bus type.
 | | `LIN_NO_RESPONSE_TIMEOUT` | number | 126 | Time after the end of a Header without Response before the `NO_RESPONSE_ERROR`, in bits. |
 | Ethernet | `ETHERNET_PHY` | string | `100BASE-T1` | PHY of the segment, named as IEEE 802.3 aPhyType (`<rate>[G]BASE-...`): gives the bit rate. |
 | | `ETHERNET_COLLISION_WINDOW` | number | 512 | Multidrop: a transmission that starts within this time after the start of the frame on the medium collides with it, in bits. |
+| IDEAL with `network` `ETHERNET` | `ETHERNET_PHY` | string | `100BASE-T1` | PHY of the `Configuration` the ideal bus sends to every node. |
 | FlexRay | `FLEXRAY_BAUDRATE` | integer | 10000000 | Bit rate, in bit/s. |
 | | `FLEXRAY_TSS` | integer | 11 | Transmission start sequence, in bits. |
 | | `FLEXRAY_DELIVERY_ON_BOUNDARY` | boolean | `true` | Frames delivered at the end of their slot (`true`) or at the end of the frame (`false`). |
