@@ -70,6 +70,8 @@ int delivery_queue_pop_due(delivery_queue_t *queue, double now, unsigned char *b
     *size = total;
     if (total > capacity)
         return -1;
+    if (nb_due == 0)
+        return 0;       /* the queue may never have been allocated: no memmove() of a NULL pointer */
 
     total = 0;
     for (size_t i = 0; i < nb_due; i += 1) {
