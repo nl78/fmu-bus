@@ -51,6 +51,8 @@ extern int test_bus_format_error(void);
 extern int test_bus_tx_overflow(void);
 extern int test_bus_reset(void);
 extern int test_bus_debug_logging(void);
+extern int test_bus_ideal_keeps_the_configuration(void);
+extern int test_bus_ideal_ethernet_configuration(void);
 extern int test_can_frame_classical(void);
 extern int test_can_frame_fd(void);
 extern int test_can_frame_rules(void);

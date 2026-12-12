@@ -24,6 +24,8 @@ static const struct {
     { "bus_tx_overflow",    test_bus_tx_overflow },
     { "bus_reset",          test_bus_reset },
     { "bus_debug_logging",  test_bus_debug_logging },
+    { "bus_ideal_keeps_the_configuration", test_bus_ideal_keeps_the_configuration },
+    { "bus_ideal_ethernet_configuration", test_bus_ideal_ethernet_configuration },
     { "can_frame_classical", test_can_frame_classical },
     { "can_frame_fd", test_can_frame_fd },
     { "can_frame_rules", test_can_frame_rules },

@@ -28,6 +28,7 @@ class Description:
     name: str
     description: str
     bus: BusType
+    network: str            # network of the bus: its own name, or the network of the IDEAL bus
     mime_type: str
     max_size: int
     bus_notifications: bool
@@ -65,10 +66,15 @@ def parse(data) -> Description:
     if bus.name == "IDEAL":
         if "network" not in data:
             raise DescriptionError("network: the IDEAL bus needs the network that gives its MIME type.")
-        mime_type = MIME_TYPES[data["network"]]
+        network = data["network"]
+        mime_type = MIME_TYPES[network]
+        if "ETHERNET_PHY" in data.get("parameters", {}) and network != "ETHERNET":
+            raise DescriptionError(f"parameters/ETHERNET_PHY: the IDEAL bus takes it with the network ETHERNET only, "
+                                   f"not {network}.")
     else:
         if "network" in data:
             raise DescriptionError(f"network: only the IDEAL bus takes a network, the bus is {bus.name}.")
+        network = bus.name
         mime_type = MIME_TYPES[bus.name]
 
     bus_notifications = data.get("busNotifications", bus.notifications)
@@ -105,7 +111,8 @@ def parse(data) -> Description:
     if bus.error_input and "ErrorInjection" in names:
         raise DescriptionError("nodes: 'ErrorInjection' is the name of the error input of the FMU.")
 
-    return Description(name=data["name"], description=data.get("description", ""), bus=bus, mime_type=mime_type,
+    return Description(name=data["name"], description=data.get("description", ""), bus=bus, network=network,
+                       mime_type=mime_type,
                        max_size=max_size, bus_notifications=bus_notifications, parameters=parameters,
                        nodes=tuple(nodes))
 

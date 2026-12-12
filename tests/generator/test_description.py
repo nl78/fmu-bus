@@ -91,3 +91,11 @@ def test_ethernet():
     assert description.mime_type == MIME_TYPES["ETHERNET"]
     with pytest.raises(DescriptionError, match="does not match"):
         parse({"name": "Eth", "bus": "ETHERNET", "parameters": {"ETHERNET_PHY": "FAST"}, "nodes": ["A"]})
+
+
+def test_ideal_ethernet_phy():
+    description = parse(ideal(network="ETHERNET", parameters={"ETHERNET_PHY": "10BASE-T1S"}))
+    assert description.network == "ETHERNET"
+    assert description.parameters == {"ETHERNET_PHY": "10BASE-T1S"}
+    with pytest.raises(DescriptionError, match="with the network ETHERNET only, not CAN"):
+        parse(ideal(parameters={"ETHERNET_PHY": "10BASE-T1S"}))

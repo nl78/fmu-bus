@@ -4,6 +4,7 @@
 #include "fmi3Functions.h"
 #include "fmi3LsBus.h"
 
+#include "importer.h"
 #include "test.h"
 
 /*
@@ -325,5 +326,49 @@ int test_bus_reset(void) {
     TEST_ASSERT_EQUAL_INT(fmi3IntervalNotYetKnown, qualifier);       /* the pending delivery is gone */
 
     fmi3FreeInstance(instance);
+    return 0;
+}
+
+
+/* The ideal bus of a CAN network keeps the Configuration and the Status of the nodes, and forwards the frames. */
+int test_bus_ideal_keeps_the_configuration(void) {
+    importer_t importer;
+    const unsigned char configuration[] = { 0x40, 0, 0, 0, 13, 0, 0, 0, 0x01, 0x20, 0xA1, 0x07, 0x00 };
+    const unsigned char status[] = { 0x41, 0, 0, 0, 9, 0, 0, 0, 0x01 };
+    unsigned char operation[12];
+
+    make_operation(operation, 0x10, "abcd");
+    TEST_ASSERT_EQUAL_INT(0, importer_start(&importer, TEST_DATA_DIR "/ideal_can/", "{test-ideal-can}", 3));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, configuration, sizeof(configuration)));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, status, sizeof(status)));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, operation, sizeof(operation)));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_run(&importer, 0.1));
+    for (size_t node = 1; node < 3; node += 1) {
+        TEST_ASSERT_EQUAL_INT(0, importer_count(&importer, node, 0x40));
+        TEST_ASSERT_EQUAL_INT(0, importer_count(&importer, node, 0x41));
+        TEST_ASSERT_EQUAL_INT(1, importer_count(&importer, node, 0x10));
+    }
+    TEST_ASSERT_EQUAL_INT(0, importer.errors);
+    importer_stop(&importer);
+    return 0;
+}
+
+
+/* The ideal bus of an Ethernet network sends its own Configuration at its start and keeps the ones of the nodes. */
+int test_bus_ideal_ethernet_configuration(void) {
+    importer_t importer;
+    const unsigned char configuration[] = { 0x40, 0, 0, 0, 23, 0, 0, 0, 0x00, 0x00, 11, 0,
+                                            '1', '0', '0', 'B', 'A', 'S', 'E', '-', 'T', '1', 0 };
+    const unsigned char *received;
+
+    TEST_ASSERT_EQUAL_INT(0, importer_start(&importer, TEST_DATA_DIR "/ideal_ethernet/", "{test-ideal-ethernet}", 2));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, configuration, sizeof(configuration)));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_run(&importer, 0.1));
+    for (size_t node = 0; node < 2; node += 1) {
+        TEST_ASSERT_EQUAL_INT(1, importer_count(&importer, node, 0x40));      /* the one of the bus only */
+        received = importer_find(&importer, node, 0x40, 0, NULL);
+        TEST_ASSERT(strcmp((const char *)received + 12, "10BASE-T1S") == 0);
+    }
+    importer_stop(&importer);
     return 0;
 }
