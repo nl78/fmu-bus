@@ -83,5 +83,4 @@ nav:
       - Ethernet: buses/ethernet.md
       - FlexRay: buses/flexray.md
       - Ideal bus: buses/ideal.md
-  - Demo: demo.md
   - Development: development.md
