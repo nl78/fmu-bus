@@ -1,6 +1,6 @@
 # Plan: continuous integration, documentation and release of `fmu-bus`
 
-**Created**: 12 December 2026 — **Status**: steps 1-2 done — **Repository**: `github.com/nl78/fmu-bus`
+**Created**: 12 December 2026 — **Status**: steps 1-3 done — **Repository**: `github.com/nl78/fmu-bus`
 
 ## Context
 
@@ -53,6 +53,9 @@ MSVC or gcc before this CI.
   wheel, checks them (`twine check`, the three binaries in the wheel) and uploads the `package` artifact.
 
 ### Step 3 — Documentation
+
+**Done.** Site `https://nl78.github.io/fmu-bus/` (integration in `integration/`); both channels build with `--strict`.
+Both deployments wait for the strict build. The deployments fetch the `gh-pages` branch: it must exist on GitHub.
 
 - `mkdocs.yml`: `site_url`, `repo_url`, `edit_uri` from the `DOC_*` variables, as the toolbox.
 - `.github/workflows/make_doc.yml`: strict build on the pull requests, deployment of `main` and `integration` to

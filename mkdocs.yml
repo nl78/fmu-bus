@@ -3,6 +3,14 @@ site_description: >-
   Generator of FMI-LS-BUS Bus Simulation FMUs: CAN, CAN FD, CAN XL, LIN, Ethernet and FlexRay networks simulated
   with their timing, between the Network FMUs connected to their Bus Terminals.
 
+# The documentation channel (stable from `main`, integration from `integration`) is selected by the DOC_* environment
+# variables; the defaults are the stable values.
+site_url: !ENV [DOC_SITE_URL, https://nl78.github.io/fmu-bus/]
+
+repo_name: nl78/fmu-bus
+repo_url: https://github.com/nl78/fmu-bus
+edit_uri: !ENV [DOC_EDIT_URI, edit/main/docs/]
+
 # Internal plans (docs/local) are kept with the sources but not published.
 exclude_docs: |
   local/
@@ -37,6 +45,10 @@ theme:
     - search.suggest
   icon:
     logo: material/lan
+    repo: fontawesome/brands/github
+
+extra:
+  channel: !ENV [DOC_CHANNEL, stable]
 
 plugins:
   - search
