@@ -1,0 +1,1 @@
+{"name": "LinIdealBus", "description": "Ideal bus with the MIME type of LIN", "bus": "IDEAL", "network": "LIN", "nodes": ["Node1", "Node2"]}
