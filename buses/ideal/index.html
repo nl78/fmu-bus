@@ -22,7 +22,7 @@
         
       
       
-      <link rel="icon" href="../../assets/logo.svg">
+      <link rel="icon" href="../../assets/favicon.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
@@ -242,55 +242,18 @@
   
   
   
-    <li class="md-tabs__item">
-      <a href="../../getting-started/" class="md-tabs__link">
-        
-  
-  
     
-  
-  Getting started
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../../description/" class="md-tabs__link">
-        
-  
-  
     
+      <li class="md-tabs__item">
+        <a href="../../getting-started/" class="md-tabs__link">
+          
   
-  Description of the network
+  
+  Usage
 
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../../fmi-interface/" class="md-tabs__link">
-        
-  
-  
+        </a>
+      </li>
     
-  
-  FMI interface
-
-      </a>
-    </li>
   
 
       
@@ -412,6 +375,56 @@
   
   
   
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Usage
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Usage
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
     <li class="md-nav__item">
       <a href="../../getting-started/" class="md-nav__link">
         
@@ -432,9 +445,38 @@
     </li>
   
 
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../demo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
     
-      
-      
+  
+    Demo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
   
   
   
@@ -459,9 +501,10 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -483,6 +526,14 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -510,10 +561,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
             
   
   
@@ -531,8 +582,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -767,9 +818,37 @@
 
 
 <h1 id="ideal-bus">Ideal bus<a class="headerlink" href="#ideal-bus" title="Permanent link">&para;</a></h1>
-<p>The ideal bus (<code>"bus": "IDEAL"</code>) forwards every operation received from a Bus Terminal at once to every other Bus
-Terminal, whatever it is. It simulates no protocol, sends no bus notification (<code>busNotifications</code> is <code>false</code>) and has no
+<p>The ideal bus (<code>"bus": "IDEAL"</code>) forwards the operations received from a Bus Terminal at once to every other Bus
+Terminal. It simulates no protocol, sends no bus notification (<code>busNotifications</code> is <code>false</code>) and has no
 <code>ErrorInjection</code> input.</p>
+<p>As every Bus Simulation, it keeps the operations of configuration of the nodes, which FMI-LS-BUS forbids to forward:</p>
+<table>
+<thead>
+<tr>
+<th><code>network</code></th>
+<th>Operations not forwarded</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CAN</code></td>
+<td><code>Configuration</code>, <code>Status</code></td>
+</tr>
+<tr>
+<td><code>LIN</code></td>
+<td><code>Configuration</code></td>
+</tr>
+<tr>
+<td><code>ETHERNET</code></td>
+<td><code>Configuration</code>; the bus sends its own to every node at its start, with the PHY <code>ETHERNET_PHY</code> (default <code>100BASE-T1</code>): an Ethernet node waits for one before transmitting</td>
+</tr>
+<tr>
+<td><code>FLEXRAY</code></td>
+<td><code>Configuration</code> (<code>FLEXRAY_CONFIG</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The other operations go through, <code>Start Communication</code> and symbols of FlexRay included.</p>
 <p>Its Bus Terminals take the MIME type of the network given by <code>network</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"IdealCan"</span><span class="p">,</span>
