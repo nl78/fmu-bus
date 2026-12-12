@@ -82,7 +82,8 @@ set(FMU_BUS_PLATFORM "${_arch}-${_sys}" CACHE STRING "FMI 3.0 platform tuple of 
 # cmake --install <build dir>: the runtime is copied into the Python package, where the generator takes it.
 install(TARGETS fmu_bus
         LIBRARY DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/fmu_bus/resources/${FMU_BUS_PLATFORM}
-        RUNTIME DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/fmu_bus/resources/${FMU_BUS_PLATFORM})
+        RUNTIME DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/fmu_bus/resources/${FMU_BUS_PLATFORM}
+        ARCHIVE DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/import)    # import library of the DLL: not shipped
 
 # -----------------------------------------------------------------------------
 # Native tests: the sources of the runtime compiled again with the tests, so

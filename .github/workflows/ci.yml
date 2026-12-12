@@ -1,0 +1,101 @@
+# CI: the runtime built and tested on each platform, the native tests under the sanitizers, then the tests of the
+# generator with every runtime, the integration test with the checker of the FMU Manipulation Toolbox, and the package
+# (one wheel holding the runtime of every platform). Also called by the release workflow.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - integration
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  NEWEST_PYTHON: "3.14"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: x86_64-windows
+          - os: ubuntu-22.04
+            platform: x86_64-linux
+          - os: macos-latest
+            platform: aarch64-darwin
+    uses: ./.github/workflows/build-native.yml
+    with:
+      os: ${{ matrix.os }}
+      platform: ${{ matrix.platform }}
+
+  sanitizers:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v7
+    - name: Native tests under AddressSanitizer and UndefinedBehaviorSanitizer
+      env:
+        UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
+      run: |
+        cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DFMU_BUS_SANITIZE=ON
+        cmake --build build-asan
+        ctest --test-dir build-asan --output-on-failure
+
+  tests:
+    needs: [build-native]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.14"]
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - name: Gather the runtimes of every platform
+      uses: actions/download-artifact@v8
+      with:
+        pattern: native-*
+        merge-multiple: true
+        path: ${{ github.workspace }}/fmu_bus/resources/
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: pip
+        cache-dependency-path: pyproject.toml
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install build
+        pip install -e ".[integration]"
+    # The container test is skipped: the Network FMUs of the toolbox are not in its package.
+    - name: Tests
+      run: pytest -v
+    - name: Package
+      if: matrix.python-version == env.NEWEST_PYTHON
+      run: python -m build --sdist --wheel
+    - name: Check the package
+      if: matrix.python-version == env.NEWEST_PYTHON
+      run: |
+        pip install twine "validate-pyproject[all]"
+        validate-pyproject pyproject.toml
+        twine check --strict dist/*
+        python tools/check_wheel.py dist/*.whl x86_64-windows x86_64-linux aarch64-darwin
+    - name: Archive the package
+      if: matrix.python-version == env.NEWEST_PYTHON
+      uses: actions/upload-artifact@v7
+      with:
+        name: package
+        path: ${{ github.workspace }}/dist
+        retention-days: 1

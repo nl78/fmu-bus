@@ -7,3 +7,4 @@ fmu_bus/resources/*/
 build-*/
 .idea/
 fmu_bus/_version.py
+dist/

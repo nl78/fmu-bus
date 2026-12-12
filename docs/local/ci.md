@@ -1,6 +1,6 @@
 # Plan: continuous integration, documentation and release of `fmu-bus`
 
-**Created**: 12 December 2026 — **Status**: step 1 done — **Repository**: `github.com/nl78/fmu-bus`
+**Created**: 12 December 2026 — **Status**: steps 1-2 done — **Repository**: `github.com/nl78/fmu-bus`
 
 ## Context
 
@@ -38,6 +38,12 @@ FMUs show it.
   the version to the tagged commit), with its tests in `tests/tools/`.
 
 ### Step 2 — CI: native builds and tests on the three platforms, package
+
+**Done**, checked locally only (the workflows run once the user pushes). Found on the way: the checks of LS-BUS of the
+toolbox arrived in 2.1a1, whereas pip takes 2.0 by default: the extra `integration` asks for
+`fmu-manipulation-toolbox>=2.1a1`. `install()` needs a destination for the import library of the DLL on Windows: it goes
+to the build directory. `tools/check_wheel.py` checks the runtimes held by the wheel. The runtime was never compiled with
+MSVC or gcc before this CI.
 
 - `.github/workflows/build-native.yml` (reusable): configure, build, CTest, `cmake --install` into
   `fmu_bus/resources/<platform>/`, tests of the generator with the binary of the platform, artifact of the binary.
