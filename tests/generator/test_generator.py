@@ -1,16 +1,18 @@
 import zipfile
 from datetime import datetime, timezone
+from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import pytest
 
 from fmu_bus.cli import main
 from fmu_bus.description import parse
-from fmu_bus.generator import (GeneratorError, MANIFEST_PATH, generate, instantiation_token, runtime_binaries,
+from fmu_bus.generator import (GeneratorError, LICENSES_PATH, MANIFEST_PATH, generate, instantiation_token, runtime_binaries,
                                runtime_configuration)
 
 DATE = datetime(2026, 12, 8, tzinfo=timezone.utc)
 LS = "{http://fmi-standard.org/fmi-ls-manifest}"
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
@@ -41,6 +43,10 @@ def test_fmu_content(tmp_path, binaries):
         assert sorted(archive.namelist()) == [
             "binaries/aarch64-darwin/Bus.dylib",
             "binaries/x86_64-windows/Bus.dll",
+            f"{LICENSES_PATH}/COPYING",
+            f"{LICENSES_PATH}/LICENSE.md",
+            f"{LICENSES_PATH}/fmi-ls-bus-LICENSE.txt",
+            f"{LICENSES_PATH}/fmi3-LICENSE.txt",
             MANIFEST_PATH,
             "modelDescription.xml",
             "resources/fmu_bus.txt",
@@ -48,6 +54,7 @@ def test_fmu_content(tmp_path, binaries):
             "terminalsAndIcons/terminalsAndIcons.xml",
         ]
         assert archive.read("terminalsAndIcons/icon.png").startswith(b"\x89PNG")
+        assert archive.read(f"{LICENSES_PATH}/COPYING") == (ROOT / "COPYING").read_bytes()
         md = ET.fromstring(archive.read("modelDescription.xml"))
         terminals = ET.fromstring(archive.read("terminalsAndIcons/terminalsAndIcons.xml"))
         manifest = ET.fromstring(archive.read(MANIFEST_PATH))
@@ -86,6 +93,15 @@ def test_fmu_content(tmp_path, binaries):
 
     assert config.splitlines()[2] == md.get("instantiationToken")
     assert config.splitlines()[-1] == "15 16 17 18 19 100 100 Node2"
+
+
+def test_licenses_are_copies():
+    """The licenses of the package (embedded in the FMUs) are the ones of the repository."""
+    licenses = ROOT / "fmu_bus" / "licenses"
+    assert (licenses / "LICENSE.md").read_bytes() == (ROOT / "LICENSE.md").read_bytes()
+    assert (licenses / "COPYING").read_bytes() == (ROOT / "COPYING").read_bytes()
+    assert (licenses / "fmi-ls-bus-LICENSE.txt").read_bytes() == (ROOT / "include/ls-bus/LICENSE.txt").read_bytes()
+    assert (licenses / "fmi3-LICENSE.txt").read_text() in (ROOT / "include/fmi3/fmi3Functions.h").read_text()
 
 
 def test_runtime_configuration():

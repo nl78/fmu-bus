@@ -19,6 +19,8 @@ LS_BUS_DESCRIPTION = ("Layered Standard for the simulation of bus communication 
                       "Network Abstraction based level.")
 TOKEN_NAMESPACE = uuid.UUID("5d1f7a52-55c3-4f8e-9a4e-6f2b0c1d8e93")
 LIBRARY_EXTENSIONS = {"darwin": ".dylib", "linux": ".so", "windows": ".dll"}
+# Licenses of the runtime and of the headers compiled into it, where FMI 3.0 places them.
+LICENSES_PATH = "documentation/licenses"
 
 VR_TIME = 0
 VR_ERROR = 1
@@ -268,6 +270,8 @@ def generate(description: Description, output: Path, binaries_directory: Path | 
                      resources.files(__package__).joinpath("icons", "icon.png").read_bytes())
         fmu.writestr(MANIFEST_PATH, manifest())
         fmu.writestr(f"resources/{CONFIG_FILENAME}", runtime_configuration(description, token))
+        for license_file in sorted(resources.files(__package__).joinpath("licenses").iterdir(), key=str):
+            fmu.writestr(f"{LICENSES_PATH}/{license_file.name}", license_file.read_bytes())
         for platform, library in binaries.items():
             extension = LIBRARY_EXTENSIONS[platform.rsplit("-", 1)[-1]]
             fmu.write(library, f"binaries/{platform}/{description.name}{extension}")

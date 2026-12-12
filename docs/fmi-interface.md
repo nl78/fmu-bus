@@ -54,6 +54,18 @@ Ethernet bus are grouped by an Ethernet Segment Terminal named after the FMU.
 
 The FMU carries the logo of fmu-bus as its icon: `terminalsAndIcons/icon.png` (256 × 256, FMI 3.0 §2.4.10).
 
+## Licenses
+
+The FMU contains the runtime of fmu-bus, under the GNU General Public License version 3, compiled with the headers of
+FMI 3.0 and FMI-LS-BUS, under the BSD 2-Clause License. Their licenses are in `documentation/licenses/`:
+
+| File | |
+|---|---|
+| `LICENSE.md` | the notice of fmu-bus (GPL version 3) |
+| `COPYING` | the full text of the GNU General Public License version 3 |
+| `fmi-ls-bus-LICENSE.txt` | the license of FMI-LS-BUS |
+| `fmi3-LICENSE.txt` | the license of the headers of FMI 3.0 |
+
 ## Clocks and time
 
 The FMU announces the next tick of each `Tx_Clock` with `fmi3GetIntervalDecimal`:

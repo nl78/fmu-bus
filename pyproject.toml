@@ -1,6 +1,7 @@
 [build-system]
 # setuptools-scm: the version comes from the git tags (V1.0 -> 1.0).
-requires = ["setuptools>=64", "setuptools-scm>=8"]
+# setuptools 77: license expression and license-files (PEP 639).
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,6 +10,9 @@ name = "fmu-bus"
 dynamic = ["version"]
 description = "Generator of FMI-LS-BUS Bus Simulation FMUs (CAN, LIN, Ethernet, FlexRay)"
 readme = "README.md"
+license = "GPL-3.0-only"
+# The FMI-LS-BUS headers (BSD 2-Clause) are compiled into the runtime libraries of the package.
+license-files = ["LICENSE.md", "COPYING", "include/ls-bus/LICENSE.txt"]
 requires-python = ">=3.10"
 dependencies = ["jsonschema>=4"]
 
@@ -29,7 +33,8 @@ include = ["fmu_bus*"]
 testpaths = ["tests/generator", "tests/integration", "tests/tools"]
 
 [tool.setuptools.package-data]
-fmu_bus = ["schema/*.json", "resources/*/*", "icons/*"]
+# licenses/: copies of LICENSE.md, COPYING and of the licenses of the headers, embedded in the generated FMUs.
+fmu_bus = ["schema/*.json", "resources/*/*", "icons/*", "licenses/*"]
 
 [tool.setuptools_scm]
 # Generated at build time (and by editable installs), read by fmu_bus/__init__.py; not tracked by git.

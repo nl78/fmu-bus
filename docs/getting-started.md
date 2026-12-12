@@ -110,17 +110,15 @@ prints, for each network, the frames transmitted and received by the nodes and t
 | Network | Bus | Nodes |
 |---|---|---|
 | `can`, `can-ideal` | CAN, ideal bus | the CAN demo nodes |
-| `lin-ideal`, `ethernet-ideal`, `flexray-ideal` | [ideal bus](buses/ideal.md) | the LIN, Ethernet and FlexRay demo nodes, as they are |
-| `lin`, `ethernet`, `flexray` | [LIN](buses/lin.md), [Ethernet](buses/ethernet.md), [FlexRay](buses/flexray.md) | the same nodes, fixed to follow FMI-LS-BUS 1.3.0-rc.1 |
+| `lin-ideal`, `lin` | [ideal bus](buses/ideal.md), [LIN](buses/lin.md) | the LIN demo node twice: one Commander (`IsCommander`), one Responder |
+| `ethernet-ideal`, `ethernet` | [ideal bus](buses/ideal.md), [Ethernet](buses/ethernet.md) | the Ethernet demo node twice |
+| `flexray-ideal`, `flexray` | [ideal bus](buses/ideal.md), [FlexRay](buses/flexray.md) | the FlexRay demo nodes 1 and 2 |
 
-The demo nodes as they are do not follow FMI-LS-BUS 1.3.0-rc.1, so the realistic buses refuse them, whereas the ideal
-bus forwards their operations. The fixed nodes are the original FMUs with a few files changed (`demo/nodes/fixed`):
-
-- **LIN**: an `IsCommander` parameter; each node sends its `NODE_TYPE`, the Commander a Header every 0.3 s, the Responder
-  the Response 1 ms later (the original node sends whole frames, with a frame part the specification does not define);
-- **Ethernet**: each node sends its `Configuration` (`100BASE-T1`) before its first `Transmit`;
-- **FlexRay**: the headers of `v1.3.0-rc.1`, the maximum dynamic payload length in `FLEXRAY_CONFIG`, the Slot ID of the
-  collision avoidance symbol (the original nodes use the API of 1.1.0-alpha.1).
+The demo nodes follow FMI-LS-BUS 1.3.0-rc.1 (LIN and Ethernet: branch `lin-ethernet-base` of fmi-ls-bus-examples;
+FlexRay: branch `flexray-rc1-base`): the LIN Commander sends a Header every 0.3 s, the Responder the Response 1 ms
+later, each node after its `NODE_TYPE`; each Ethernet node sends its `Configuration` (`100BASE-T1`) before its first
+`Transmit`; the FlexRay nodes give the maximum dynamic payload length in `FLEXRAY_CONFIG` and the Slot ID of the
+collision avoidance symbol.
 
 Results on macOS (arm64):
 
