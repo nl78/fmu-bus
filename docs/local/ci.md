@@ -1,6 +1,6 @@
 # Plan: continuous integration, documentation and release of `fmu-bus`
 
-**Created**: 12 December 2026 — **Status**: steps 1-3 done — **Repository**: `github.com/nl78/fmu-bus`
+**Created**: 12 December 2026 — **Status**: steps 1-4 done — **Repository**: `github.com/nl78/fmu-bus`
 
 ## Context
 
@@ -63,6 +63,8 @@ Both deployments wait for the strict build. The deployments fetch the `gh-pages`
 - Branch `integration` created locally from `main` (to be pushed by the user).
 
 ### Step 4 — Release
+
+**Done.** Unlike the toolbox, the `ci` job needs no `contents: write` (no coverage badge).
 
 - `.github/workflows/release.yml`: check of the tag, CI through `workflow_call`, publication to PyPI (Trusted Publishing,
   `pypa/gh-action-pypi-publish`), GitHub Release (`gh release create`, pre-release for `a`, `b`, `rc`, `dev` tags).

@@ -1,0 +1,85 @@
+# Release: triggered by version tags (V*). It reuses the whole CI (build, tests, package) through `workflow_call`, then
+# publishes the package to PyPI and creates the GitHub Release: nothing is published unless the tests pass.
+name: Release
+
+on:
+  push:
+    tags:
+      # V1.2.3 or v1.2.3; PEP 440 normalizes the leading letter away for the published version.
+      - "V*"
+      - "v*"
+  workflow_dispatch:
+
+# Default read-only; jobs raise what they need.
+permissions:
+  contents: read
+
+# Never cancel an in-flight release.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Guard: the tag must be publishable (tools/check_release_tag.py): a PEP 440 version in its normalized form, no
+  # `.devN` tag but `.dev0`, and setuptools-scm gives that version to the tagged commit and can version a commit after
+  # it.
+  check-tag:
+    if: startsWith(github.ref, 'refs/tags/V') || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        # setuptools-scm needs the whole history and the tags.
+        fetch-depth: 0
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.14"
+    - name: Check the release tag
+      run: |
+        python -m pip install --upgrade pip
+        pip install setuptools-scm packaging
+        python tools/check_release_tag.py "${GITHUB_REF_NAME}"
+
+  # The same build, tests and package as the CI, on the tag: setuptools-scm derives the version from it (V1.0 -> 1.0).
+  # The `package` artifact it uploads is published below.
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    # Only for real version tags, never for a manual run from a branch.
+    if: startsWith(github.ref, 'refs/tags/V') || startsWith(github.ref, 'refs/tags/v')
+    needs: [check-tag, ci]
+    runs-on: ubuntu-24.04
+    permissions:
+      # Create the GitHub Release and upload the package.
+      contents: write
+      # OIDC Trusted Publishing to PyPI (no long-lived API token).
+      id-token: write
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: package
+        path: dist
+    # The Trusted Publisher of PyPI MUST reference this repository (nl78/fmu-bus) and this workflow (release.yml),
+    # without environment.
+    - name: Publish package to PyPI
+      uses: pypa/gh-action-pypi-publish@release/v1
+    - name: Determine pre-release flag
+      id: prerelease
+      shell: bash
+      run: |
+        # A pre-release when the tag carries a PEP 440 pre/dev suffix (V1.0b1, V1.0rc3, V1.0a1, V1.0.dev0).
+        if echo "${GITHUB_REF_NAME}" | grep -Eiq '(a|b|rc|dev)[0-9]*$'; then
+          echo "flag=--prerelease" >> "$GITHUB_OUTPUT"
+        else
+          echo "flag=" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Create GitHub Release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release create "${GITHUB_REF_NAME}" dist/* \
+          --repo "${GITHUB_REPOSITORY}" \
+          --title "${GITHUB_REF_NAME}" \
+          --generate-notes \
+          ${{ steps.prerelease.outputs.flag }}
