@@ -6,3 +6,4 @@ __pycache__/
 fmu_bus/resources/*/
 build-*/
 .idea/
+fmu_bus/_version.py

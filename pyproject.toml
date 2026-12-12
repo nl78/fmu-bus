@@ -1,17 +1,19 @@
 [build-system]
-requires = ["setuptools>=64"]
+# setuptools-scm: the version comes from the git tags (V1.0 -> 1.0).
+requires = ["setuptools>=64", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "fmu-bus"
-version = "0.1.0"
+# Computed by setuptools-scm from the git tags; see [tool.setuptools_scm].
+dynamic = ["version"]
 description = "Generator of FMI-LS-BUS Bus Simulation FMUs (CAN, LIN, Ethernet, FlexRay)"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["jsonschema>=4"]
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = ["pytest", "packaging"]
 # Integration tests with the FMU Manipulation Toolbox (checker, container) and FMPy.
 integration = ["pytest", "fmu-manipulation-toolbox", "fmpy"]
 # User documentation (mkdocs build).
@@ -24,7 +26,11 @@ fmu-bus = "fmu_bus.cli:main"
 include = ["fmu_bus*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/generator", "tests/integration"]
+testpaths = ["tests/generator", "tests/integration", "tests/tools"]
 
 [tool.setuptools.package-data]
 fmu_bus = ["schema/*.json", "resources/*/*"]
+
+[tool.setuptools_scm]
+# Generated at build time (and by editable installs), read by fmu_bus/__init__.py; not tracked by git.
+version_file = "fmu_bus/_version.py"
