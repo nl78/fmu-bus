@@ -9,3 +9,4 @@ build-*/
 fmu_bus/_version.py
 dist/
 tmp/
+.DS_Store

@@ -52,8 +52,7 @@ Ethernet bus are grouped by an Ethernet Segment Terminal named after the FMU.
 
 ## Icon
 
-The FMU carries the logo of fmu-bus as its icon: `terminalsAndIcons/icon.png` (256 × 256) and
-`terminalsAndIcons/icon.svg` (FMI 3.0 §2.4.10).
+The FMU carries the logo of fmu-bus as its icon: `terminalsAndIcons/icon.png` (256 × 256, FMI 3.0 §2.4.10).
 
 ## Clocks and time
 
