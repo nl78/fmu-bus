@@ -610,6 +610,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#licenses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Licenses
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#clocks-and-time" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -944,6 +955,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#licenses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Licenses
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#clocks-and-time" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1126,6 +1148,35 @@ to the error again.</p>
 Ethernet bus are grouped by an Ethernet Segment Terminal named after the FMU.</p>
 <h2 id="icon">Icon<a class="headerlink" href="#icon" title="Permanent link">&para;</a></h2>
 <p>The FMU carries the logo of fmu-bus as its icon: <code>terminalsAndIcons/icon.png</code> (256 × 256, FMI 3.0 §2.4.10).</p>
+<h2 id="licenses">Licenses<a class="headerlink" href="#licenses" title="Permanent link">&para;</a></h2>
+<p>The FMU contains the runtime of fmu-bus, under the GNU General Public License version 3, compiled with the headers of
+FMI 3.0 and FMI-LS-BUS, under the BSD 2-Clause License. Their licenses are in <code>documentation/licenses/</code>:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LICENSE.md</code></td>
+<td>the notice of fmu-bus (GPL version 3)</td>
+</tr>
+<tr>
+<td><code>COPYING</code></td>
+<td>the full text of the GNU General Public License version 3</td>
+</tr>
+<tr>
+<td><code>fmi-ls-bus-LICENSE.txt</code></td>
+<td>the license of FMI-LS-BUS</td>
+</tr>
+<tr>
+<td><code>fmi3-LICENSE.txt</code></td>
+<td>the license of the headers of FMI 3.0</td>
+</tr>
+</tbody>
+</table>
 <h2 id="clocks-and-time">Clocks and time<a class="headerlink" href="#clocks-and-time" title="Permanent link">&para;</a></h2>
 <p>The FMU announces the next tick of each <code>Tx_Clock</code> with <code>fmi3GetIntervalDecimal</code>:</p>
 <ul>
