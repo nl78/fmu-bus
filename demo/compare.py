@@ -5,7 +5,8 @@ same two example nodes:
 1. reference: the bus of the examples;
 2. ideal: the IDEAL bus of fmu-bus;
 3. realistic: the bus of fmu-bus of the network;
-4. realistic, fixed nodes: the bus of fmu-bus with the nodes fixed to follow FMI-LS-BUS 1.3.0-rc.1 (demo/nodes/fixed).
+4. realistic, fixed nodes (FlexRay only): the bus of fmu-bus with the nodes fixed to follow FMI-LS-BUS 1.3.0-rc.1
+   (demo/nodes/fixed); the CAN, LIN and Ethernet example nodes follow it as they are.
 
     python demo/compare.py                  # every bus
     python demo/compare.py can flexray      # some buses only
@@ -35,15 +36,15 @@ BUSES = {
                 realistic="can", realistic_terminals=("Node1", "Node2"), start=[], fixed_start=[],
                 step=0.1, stop=2.0, confirm=0x20, configuration=(0x40, 0x41), received=r"Received CAN frame"),
     "lin": dict(example="lin-bus.fmu", example_terminals=("Node1", "Node2"),
-                nodes=("lin-node1.fmu", "lin-node2.fmu"), fixed_nodes=("lin-fixed-node1.fmu", "lin-fixed-node2.fmu"),
+                nodes=("lin-node1.fmu", "lin-node2.fmu"), fixed_nodes=None,
                 channel="LinChannel", ideal="lin-ideal", ideal_terminals=("Node1", "Node2"),
-                realistic="lin", realistic_terminals=("Node1", "Node2"), start=[],
-                fixed_start=[["lin-fixed-node1.fmu", "IsCommander", "true"]],
-                step=0.1, stop=2.0, fixed_step=0.001, confirm=0x20, configuration=(0x40,),
+                realistic="lin", realistic_terminals=("Node1", "Node2"),
+                start=[["lin-node1.fmu", "IsCommander", "true"]], fixed_start=[],
+                step=0.001, stop=2.0, confirm=0x20, configuration=(0x40,),
                 received=r"Received LIN (frame|response|header)"),
     "ethernet": dict(example="ethernet-bus.fmu", example_terminals=("Node1", "Node2"),
                      nodes=("ethernet-node1.fmu", "ethernet-node2.fmu"),
-                     fixed_nodes=("ethernet-fixed-node1.fmu", "ethernet-fixed-node2.fmu"), channel="EthernetChannel",
+                     fixed_nodes=None, channel="EthernetChannel",
                      ideal="ethernet-ideal", ideal_terminals=("EthernetIdealBus.Node1", "EthernetIdealBus.Node2"),
                      realistic="ethernet", realistic_terminals=("EthernetBus.Node1", "EthernetBus.Node2"),
                      start=[], fixed_start=[], step=0.1, stop=2.0, confirm=0x20, configuration=(0x40,),
@@ -71,8 +72,7 @@ def variant_setup(name: str, bus: dict, variant: str):
                 bus["start"], bus["step"])
     nodes, start = (bus["nodes"], bus["start"]) if variant == "realistic" else \
         (bus["fixed_nodes"] or bus["nodes"], bus["fixed_start"])
-    step = bus.get("fixed_step", bus["step"]) if variant != "realistic" else bus["step"]
-    return build.BUILD / "buses" / f"{bus['realistic']}-bus.fmu", bus["realistic_terminals"], nodes, start, step
+    return build.BUILD / "buses" / f"{bus['realistic']}-bus.fmu", bus["realistic_terminals"], nodes, start, bus["step"]
 
 
 def run(name: str, bus: dict, variant: str) -> dict:

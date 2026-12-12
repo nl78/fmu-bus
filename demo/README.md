@@ -23,23 +23,23 @@ log per network).
 |---|---|---|
 | `can` | CAN | the CAN demo nodes, as they are |
 | `can-ideal` | IDEAL, network CAN | the CAN demo nodes, as they are |
-| `lin-ideal` | IDEAL, network LIN | the LIN demo node twice, as it is |
-| `lin` | LIN | the LIN demo node fixed: one LIN Commander, one Responder |
-| `ethernet-ideal` | IDEAL, network Ethernet | the Ethernet demo node twice, as it is |
-| `ethernet` | Ethernet (point-to-point) | the Ethernet demo node fixed |
+| `lin-ideal` | IDEAL, network LIN | the LIN demo node twice: one LIN Commander (`IsCommander`), one Responder |
+| `lin` | LIN | the LIN demo node twice: one LIN Commander (`IsCommander`), one Responder |
+| `ethernet-ideal` | IDEAL, network Ethernet | the Ethernet demo node twice |
+| `ethernet` | Ethernet (point-to-point) | the Ethernet demo node twice |
 | `flexray-ideal` | IDEAL, network FlexRay | the FlexRay demo nodes 1 and 2, as they are |
 | `flexray` | FlexRay | the FlexRay demo nodes 1 and 2 fixed |
 
-The demo nodes as they are do not follow FMI-LS-BUS 1.3.0-rc.1, so the realistic buses of fmu-bus refuse them; the
-ideal bus forwards their operations without checking them. The fixed nodes (`demo/nodes/fixed`, files laid over the
-original FMUs) follow it:
+The LIN and Ethernet demo nodes follow FMI-LS-BUS 1.3.0-rc.1 (branch `lin-ethernet-base` of fmi-ls-bus-examples):
 
 - **LIN** (`IsCommander` parameter): each node sends its `NODE_TYPE`; the Commander sends a Header every 0.3 s, the
   Responder answers with the Response at the end of its next step (1 ms later, within the no-response timeout).
-  The original node sends whole frames with `Frame Part` = `HEADER|RESPONSE`, which the specification does not define.
 - **Ethernet**: each node sends its `Configuration` (`100BASE-T1`) before its first `Transmit`.
-- **FlexRay**: the headers of `v1.3.0-rc.1` (`include/ls-bus`), the maximum dynamic payload length in `FLEXRAY_CONFIG`,
-  the Slot ID of the collision avoidance symbol. The original nodes use the API of 1.1.0-alpha.1.
+
+The FlexRay demo nodes use the API of 1.1.0-alpha.1, so the realistic bus of fmu-bus refuses them; the ideal bus
+forwards their operations without checking them. The fixed nodes (`demo/nodes/fixed/flexray-node`, files laid over
+the original FMUs) follow 1.3.0-rc.1: the headers of `v1.3.0-rc.1` (`include/ls-bus`), the maximum dynamic payload
+length in `FLEXRAY_CONFIG`, the Slot ID of the collision avoidance symbol.
 
 ## Results
 
@@ -72,4 +72,5 @@ original FMUs) follow it:
 
 The FMUs of `demo/nodes/original` (nodes and buses) are the demos of
 [fmi-ls-bus-examples](https://github.com/modelica/fmi-ls-bus-examples) (BSD 2-Clause, `demo/nodes/LICENSE.txt`), as
-the FMU Manipulation Toolbox ships them for its tests; the files of `demo/nodes/fixed` are derived from them.
+the FMU Manipulation Toolbox ships them for its tests, except `lin-node.fmu` and `ethernet-node.fmu`, packaged with
+their `PackFmu.py` from the branch `lin-ethernet-base`; the files of `demo/nodes/fixed` are derived from them.
