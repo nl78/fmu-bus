@@ -22,6 +22,7 @@ log per network).
 | Network | Bus (`demo/buses`) | Nodes |
 |---|---|---|
 | `can` | CAN | the CAN demo nodes, as they are |
+| `can-ideal` | IDEAL, network CAN | the CAN demo nodes, as they are |
 | `lin-ideal` | IDEAL, network LIN | the LIN demo node twice, as it is |
 | `lin` | LIN | the LIN demo node fixed: one LIN Commander, one Responder |
 | `ethernet-ideal` | IDEAL, network Ethernet | the Ethernet demo node twice, as it is |
@@ -47,6 +48,7 @@ original FMUs) follow it:
 | Network | Transmitted | Received | Bus warnings | Bus errors |
 |---|---|---|---|---|
 | `can` | 12 | 12 | 6 | 0 |
+| `can-ideal` | 12 | 12 | 0 | 0 |
 | `lin-ideal` | 12 | 12 | 0 | 0 |
 | `lin` | 12 | 12 | 0 | 0 |
 | `ethernet-ideal` | 12 | 12 | 0 | 0 |
@@ -60,8 +62,14 @@ original FMUs) follow it:
   then the frames of the static and dynamic slots keep flowing until the end (50 ms), each confirmed to its sender.
   On the ideal bus, the same frames flow, without confirmation.
 
+## Comparison with the buses of the examples
+
+`python demo/compare.py` simulates the same example nodes with the Bus Simulations of fmi-ls-bus-examples
+(`demo/nodes/original/*-bus.fmu`), the ideal bus and the realistic buses of fmu-bus, and writes
+`demo/build/comparison.md`. The results are in the documentation: Comparison with the examples (`docs/demo.md`).
+
 ## Licenses
 
-The FMUs of `demo/nodes/original` are the demos of
+The FMUs of `demo/nodes/original` (nodes and buses) are the demos of
 [fmi-ls-bus-examples](https://github.com/modelica/fmi-ls-bus-examples) (BSD 2-Clause, `demo/nodes/LICENSE.txt`), as
 the FMU Manipulation Toolbox ships them for its tests; the files of `demo/nodes/fixed` are derived from them.

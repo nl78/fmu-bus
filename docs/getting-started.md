@@ -109,7 +109,7 @@ prints, for each network, the frames transmitted and received by the nodes and t
 
 | Network | Bus | Nodes |
 |---|---|---|
-| `can` | CAN | the CAN demo nodes |
+| `can`, `can-ideal` | CAN, ideal bus | the CAN demo nodes |
 | `lin-ideal`, `ethernet-ideal`, `flexray-ideal` | [ideal bus](buses/ideal.md) | the LIN, Ethernet and FlexRay demo nodes, as they are |
 | `lin`, `ethernet`, `flexray` | [LIN](buses/lin.md), [Ethernet](buses/ethernet.md), [FlexRay](buses/flexray.md) | the same nodes, fixed to follow FMI-LS-BUS 1.3.0-rc.1 |
 
@@ -127,6 +127,7 @@ Results on macOS (arm64):
 | Network | Transmitted | Received | Bus warnings | Bus errors |
 |---|---|---|---|---|
 | `can` | 12 | 12 | 6 | 0 |
+| `can-ideal` | 12 | 12 | 0 | 0 |
 | `lin-ideal` | 12 | 12 | 0 | 0 |
 | `lin` | 12 | 12 | 0 | 0 |
 | `ethernet-ideal` | 12 | 12 | 0 | 0 |
@@ -142,3 +143,6 @@ Results on macOS (arm64):
 
 The simulation log of each network is in `demo/build/logs/`, its container and its JSON description in
 `demo/build/networks/`.
+
+`python demo/compare.py` simulates the same example nodes with the Bus Simulations of fmi-ls-bus-examples and with the
+buses of fmu-bus: see [Comparison with the examples](demo.md).

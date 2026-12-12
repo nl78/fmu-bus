@@ -54,6 +54,8 @@ NODES = [
 NETWORKS = {
     "can": dict(bus="can", nodes=("can-node1.fmu", "can-node2.fmu"), channel="CanChannel",
                 terminals=("Node1", "Node2"), start=[], step=0.1, stop=2.0, frame="CAN frame"),
+    "can-ideal": dict(bus="can-ideal", nodes=("can-node1.fmu", "can-node2.fmu"), channel="CanChannel",
+                      terminals=("Node1", "Node2"), start=[], step=0.1, stop=2.0, frame="CAN frame"),
     "lin-ideal": dict(bus="lin-ideal", nodes=("lin-node1.fmu", "lin-node2.fmu"), channel="LinChannel",
                       terminals=("Node1", "Node2"), start=[], step=0.1, stop=2.0, frame="LIN frame"),
     "lin": dict(bus="lin", nodes=("lin-fixed-node1.fmu", "lin-fixed-node2.fmu"), channel="LinChannel",

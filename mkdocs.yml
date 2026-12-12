@@ -75,6 +75,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
+  - Comparison with the examples: demo.md
   - Description of the network: description.md
   - FMI interface: fmi-interface.md
   - Buses:
