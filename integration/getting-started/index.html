@@ -16,7 +16,7 @@
         <link rel="prev" href="..">
       
       
-        <link rel="next" href="../description/">
+        <link rel="next" href="../demo/">
       
       
         
@@ -252,6 +252,25 @@
     
   
   Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../demo/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Comparison with the examples
 
       </a>
     </li>
@@ -555,6 +574,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../demo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with the examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../description/" class="md-nav__link">
         
   
@@ -620,10 +666,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -641,8 +687,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1039,8 +1085,8 @@ prints, for each network, the frames transmitted and received by the nodes and t
 </thead>
 <tbody>
 <tr>
-<td><code>can</code></td>
-<td>CAN</td>
+<td><code>can</code>, <code>can-ideal</code></td>
+<td>CAN, ideal bus</td>
 <td>the CAN demo nodes</td>
 </tr>
 <tr>
@@ -1081,6 +1127,13 @@ bus forwards their operations. The fixed nodes are the original FMUs with a few 
 <td>12</td>
 <td>12</td>
 <td>6</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>can-ideal</code></td>
+<td>12</td>
+<td>12</td>
+<td>0</td>
 <td>0</td>
 </tr>
 <tr>
@@ -1136,6 +1189,8 @@ bus forwards their operations. The fixed nodes are the original FMUs with a few 
 </ul>
 <p>The simulation log of each network is in <code>demo/build/logs/</code>, its container and its JSON description in
 <code>demo/build/networks/</code>.</p>
+<p><code>python demo/compare.py</code> simulates the same example nodes with the Bus Simulations of fmi-ls-bus-examples and with the
+buses of fmu-bus: see <a href="../demo/">Comparison with the examples</a>.</p>
 
 
 
