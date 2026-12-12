@@ -1,14 +1,13 @@
 # Demo with fmi-ls-bus-examples
 
 The same two Network FMUs of the FMI-LS-BUS examples ([fmi-ls-bus-examples](https://github.com/modelica/fmi-ls-bus-examples)) 
-are simulated with four buses, in an FMU Container of the toolbox:
+are simulated with three buses, in an FMU Container of the toolbox:
 
 | Bus | |
 |---|---|
 | **reference** | the Bus Simulation of the ls-bus-examples |
 | **ideal** | the [ideal bus](buses/ideal.md) of fmu-bus |
 | **realistic** | the bus of fmu-bus of the network: [CAN](buses/can.md), [LIN](buses/lin.md), [Ethernet](buses/ethernet.md), [FlexRay](buses/flexray.md) |
-| **realistic, fixed nodes** | FlexRay only: the same bus, with the nodes fixed to follow FMI-LS-BUS 1.3.0-rc.1 (see [Try the demo](getting-started.md#try-the-demo)) |
 
 ```
 python demo/compare.py                  # every bus; or: python demo/compare.py can flexray
@@ -87,22 +86,18 @@ static and dynamic slots for 50 ms.
 |---|---|---|---|---|---|---|---|
 | reference | ok | 108 | 108 | 108 | 0 | 0.0121, 0.01221 | 0 |
 | ideal | ok | 108 | 109 | 0 | 0 | 0.012, 0.0122 | 0 |
-| realistic | error: t=0.012 s: 'Node1' sends a Start Communication before its FLEXRAY_CONFIG. | 0 | 0 | 0 | 0 | - | 3 |
-| realistic, fixed nodes | ok | 108 | 108 | 108 | 0 | 0.0121, 0.01221 | 0 |
+| realistic | ok | 108 | 108 | 108 | 0 | 0.0121, 0.01221 | 0 |
 
-- The realistic bus with the fixed nodes gives the same deliveries as the reference, at the same times (end of the
-  slot, `DeliveryOnBoundary`), with the same confirmations.
+- The realistic bus gives the same deliveries as the reference, at the same times (end of the slot,
+  `DeliveryOnBoundary`), with the same confirmations.
 - The ideal bus delivers the frames when the nodes send them, a slot earlier, without confirmation; it delivers one
   frame more, sent at the last instant (0.05 s), which the reference delivers at the end of its slot, after the end of
   the simulation.
-- The example nodes use the API of 1.1.0-alpha.1: their `FLEXRAY_CONFIG` (35 bytes instead of 37) gets a Format Error
-  (the 3 warnings), then the realistic bus refuses their Start Communication.
 
 ## Summary
 
 - **Ideal bus**: the nodes receive the same frames as with the reference, at once, without confirmation. It takes the
   example nodes as they are.
-- **Realistic bus**: with nodes that follow FMI-LS-BUS 1.3.0-rc.1, it delivers and confirms the frames as the reference
-  does, with its own timing (CAN: bit stuffing; Ethernet: full duplex point-to-point; LIN: Header and Response); for
-  FlexRay the deliveries are the same as the ones of the reference. The CAN, LIN and Ethernet example nodes follow the
-  specification; it refuses the FlexRay example nodes, which use the API of 1.1.0-alpha.1.
+- **Realistic bus**: the example nodes follow FMI-LS-BUS 1.3.0-rc.1; it delivers and confirms the frames as the
+  reference does, with its own timing (CAN: bit stuffing; Ethernet: full duplex point-to-point; LIN: Header and
+  Response); for FlexRay the deliveries are the same as the ones of the reference.

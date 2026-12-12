@@ -112,17 +112,13 @@ prints, for each network, the frames transmitted and received by the nodes and t
 | `can`, `can-ideal` | CAN, ideal bus | the CAN demo nodes |
 | `lin-ideal`, `lin` | [ideal bus](buses/ideal.md), [LIN](buses/lin.md) | the LIN demo node twice: one Commander (`IsCommander`), one Responder |
 | `ethernet-ideal`, `ethernet` | [ideal bus](buses/ideal.md), [Ethernet](buses/ethernet.md) | the Ethernet demo node twice |
-| `flexray-ideal` | [ideal bus](buses/ideal.md) | the FlexRay demo nodes, as they are |
-| `flexray` | [FlexRay](buses/flexray.md) | the FlexRay demo nodes, fixed to follow FMI-LS-BUS 1.3.0-rc.1 |
+| `flexray-ideal`, `flexray` | [ideal bus](buses/ideal.md), [FlexRay](buses/flexray.md) | the FlexRay demo nodes 1 and 2 |
 
-The LIN and Ethernet demo nodes follow FMI-LS-BUS 1.3.0-rc.1 (branch `lin-ethernet-base` of fmi-ls-bus-examples):
-the LIN Commander sends a Header every 0.3 s, the Responder the Response 1 ms later, each node after its `NODE_TYPE`;
-each Ethernet node sends its `Configuration` (`100BASE-T1`) before its first `Transmit`.
-
-The FlexRay demo nodes use the API of 1.1.0-alpha.1, so the realistic bus refuses them, whereas the ideal bus forwards
-their operations. The fixed nodes are the original FMUs with a few files changed (`demo/nodes/fixed`): the headers of
-`v1.3.0-rc.1`, the maximum dynamic payload length in `FLEXRAY_CONFIG`, the Slot ID of the collision avoidance
-symbol.
+The demo nodes follow FMI-LS-BUS 1.3.0-rc.1 (LIN and Ethernet: branch `lin-ethernet-base` of fmi-ls-bus-examples;
+FlexRay: branch `flexray-rc1-base`): the LIN Commander sends a Header every 0.3 s, the Responder the Response 1 ms
+later, each node after its `NODE_TYPE`; each Ethernet node sends its `Configuration` (`100BASE-T1`) before its first
+`Transmit`; the FlexRay nodes give the maximum dynamic payload length in `FLEXRAY_CONFIG` and the Slot ID of the
+collision avoidance symbol.
 
 Results on macOS (arm64):
 
