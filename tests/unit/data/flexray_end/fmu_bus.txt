@@ -2,6 +2,8 @@
 {test-flexray-end}
 FLEXRAY
 100
+# Independent variable: <VR>, or -1
+-1
 1
 1
 FLEXRAY_DELIVERY_ON_BOUNDARY 0

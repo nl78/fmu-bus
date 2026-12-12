@@ -2,6 +2,8 @@
 {test-ethernet}
 ETHERNET
 100
+# Independent variable: <VR>, or -1
+-1
 1
 1
 ETHERNET_PHY 10BASE-T1S

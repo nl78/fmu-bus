@@ -92,6 +92,16 @@ def test_container_can(tmp_path, monkeypatch):
     assert "bus.fmu: t=0.30169 s: delivery of 20 bytes to 'Node1' at 0.30169 s." in log
 
 
+@pytest.mark.parametrize("bus", ["CAN", "LIN", "ETHERNET", "FLEXRAY"])
+def test_fmpy_reads_the_fmu(tmp_path, bus):
+    """FMPy reads and validates the modelDescription.xml (exactly one independent variable, FMI 3.0 §2.4.7.4...)."""
+    description = parse({"name": "Bus", "bus": bus, "nodes": ["Node1", "Node2", "Node3"]})
+    fmu = generate(description, tmp_path / "Bus.fmu")
+    model = fmpy.read_model_description(str(fmu), validate=True)
+    assert model.fmiVersion == "3.0"
+    assert [variable.name for variable in model.modelVariables if variable.causality == "independent"] == ["time"]
+
+
 def test_container_ideal_can(tmp_path, monkeypatch):
     """Two CAN nodes linked through the ideal bus: every frame sent by one is received by the other."""
     messages = simulate_with_can_nodes(tmp_path, monkeypatch, ideal_can)

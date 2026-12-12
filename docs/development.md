@@ -28,6 +28,7 @@ but the first one):
 <instantiationToken>
 <bus type>
 <VR of ErrorInjection, or -1>
+<VR of the independent variable time, or -1>
 <bus notifications: 0 or 1>
 <NB parameters>, then <NAME> <VALUE> per line
 <NB Boolean constants>, then <VR> <0|1> per line

@@ -5,6 +5,8 @@
 IDEAL
 # Error injection input: <VR>, or -1
 100
+# Independent variable: <VR>, or -1
+99
 # Bus notifications: 0 or 1
 1
 # Parameters: <NB>, then <NAME> <VALUE>

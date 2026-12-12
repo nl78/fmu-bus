@@ -80,6 +80,7 @@ extern fmi3Status bus_get_binary(bus_t *bus, fmi3ValueReference vr, const fmi3By
 extern fmi3Status bus_set_int32(bus_t *bus, fmi3ValueReference vr, fmi3Int32 value);
 extern fmi3Status bus_get_int32(bus_t *bus, fmi3ValueReference vr, fmi3Int32 *value);
 extern fmi3Status bus_get_boolean(bus_t *bus, fmi3ValueReference vr, fmi3Boolean *value);
+extern fmi3Status bus_get_float64(bus_t *bus, fmi3ValueReference vr, fmi3Float64 *value);
 
 /* Engine side */
 static inline double bus_time(const bus_t *bus) { return bus->time; }

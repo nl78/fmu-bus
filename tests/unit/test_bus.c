@@ -159,6 +159,12 @@ int test_bus_ideal_delivery(void) {
     TEST_ASSERT_EQUAL_INT(fmi3IntervalNotYetKnown, qualifier);
 
     TEST_ASSERT_EQUAL_INT(0, step_to_event(instance, 0.0, 0.1));
+    {
+        const fmi3ValueReference vr_time = 99;             /* the independent variable */
+        fmi3Float64 time = -1.0;
+        TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3GetFloat64(instance, &vr_time, 1, &time, 1));
+        TEST_ASSERT(time == 0.1);
+    }
     make_operation(operation, 0x10, "abcd");
     TEST_ASSERT_EQUAL_INT(0, set_rx(instance, 1, 0, operation, sizeof(operation)));
     TEST_ASSERT_EQUAL_INT(0, update_discrete_states(instance));

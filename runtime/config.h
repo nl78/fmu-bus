@@ -39,6 +39,7 @@ typedef struct {
     char                *token;                 /* instantiationToken */
     char                *bus_type;              /* name of the engine */
     fmi3ValueReference  vr_error;               /* Int32 input of the error injection, or CONFIG_NO_VR */
+    fmi3ValueReference  vr_time;                /* Float64 independent variable, or CONFIG_NO_VR */
     int                 bus_notifications;      /* Confirm, Bus Error, Arbitration Lost... are sent */
     size_t              nb_parameters;
     config_parameter_t  *parameters;            /* parameters of the engine */

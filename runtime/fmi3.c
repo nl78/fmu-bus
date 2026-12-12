@@ -155,7 +155,6 @@ fmi3Status fmi3Reset(fmi3Instance instance) {
     }
 
 GETTER_NO_VARIABLE(fmi3GetFloat32, fmi3Float32)
-GETTER_NO_VARIABLE(fmi3GetFloat64, fmi3Float64)
 GETTER_NO_VARIABLE(fmi3GetInt8, fmi3Int8)
 GETTER_NO_VARIABLE(fmi3GetUInt8, fmi3UInt8)
 GETTER_NO_VARIABLE(fmi3GetInt16, fmi3Int16)
@@ -184,6 +183,18 @@ fmi3Status fmi3GetInt32(fmi3Instance instance, const fmi3ValueReference valueRef
         return fmi3Error;
     for (size_t i = 0; i < nValueReferences; i += 1) {
         if (bus_get_int32(BUS(instance), valueReferences[i], &values[i]) != fmi3OK)
+            return fmi3Error;
+    }
+    return fmi3OK;
+}
+
+
+fmi3Status fmi3GetFloat64(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences,
+                          fmi3Float64 values[], size_t nValues) {
+    if (nValues < nValueReferences)
+        return fmi3Error;
+    for (size_t i = 0; i < nValueReferences; i += 1) {
+        if (bus_get_float64(BUS(instance), valueReferences[i], &values[i]) != fmi3OK)
             return fmi3Error;
     }
     return fmi3OK;

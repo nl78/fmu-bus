@@ -2,9 +2,14 @@
 
 A generated FMU is an FMI 3.0 Co-Simulation FMU with `hasEventMode="true"` and
 `canHandleVariableCommunicationStepSize="true"`; it cannot get or set its state. It must be instantiated with
-`eventModeUsed = true`: its Tx clocks tick in Event Mode only.
+`eventModeUsed = true`: its Tx clocks tick in Event Mode only. With FMPy, simulate with
+`simulate_fmu(..., use_event_mode=True)`.
 
 ## Variables
+
+| Variable | Value reference | Causality | Description |
+|---|---|---|---|
+| `time` | 0 | independent, Float64 | Simulation time: the independent variable that FMI 3.0 requires (§2.4.7.4). |
 
 For each Bus Terminal `<node>`:
 

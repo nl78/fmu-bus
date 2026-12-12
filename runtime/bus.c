@@ -592,3 +592,16 @@ fmi3Status bus_get_boolean(bus_t *bus, fmi3ValueReference vr, fmi3Boolean *value
     *value = bus->config.bus_notifications ? fmi3True : fmi3False;
     return fmi3OK;
 }
+
+
+/* The independent variable: the current time. */
+fmi3Status bus_get_float64(bus_t *bus, fmi3ValueReference vr, fmi3Float64 *value) {
+    const logger_t *logger = &bus->logger;
+
+    if (bus->config.vr_time == CONFIG_NO_VR || vr != bus->config.vr_time) {
+        LOGGER_ERROR("fmi3GetFloat64: %u is not the value reference of a Float64 variable.", (unsigned)vr);
+        return fmi3Error;
+    }
+    *value = bus->time;
+    return fmi3OK;
+}

@@ -20,6 +20,7 @@ LS_BUS_DESCRIPTION = ("Layered Standard for the simulation of bus communication 
 TOKEN_NAMESPACE = uuid.UUID("5d1f7a52-55c3-4f8e-9a4e-6f2b0c1d8e93")
 LIBRARY_EXTENSIONS = {"darwin": ".dylib", "linux": ".so", "windows": ".dll"}
 
+VR_TIME = 0
 VR_ERROR = 1
 VR_FIRST_NODE = 10
 VR_PER_NODE = 5         # Rx_Data, Rx_Clock, Tx_Data, Tx_Clock, BusNotifications
@@ -95,6 +96,11 @@ def model_description(description: Description, token: str, date: datetime) -> b
 
     variables = ET.SubElement(root, "ModelVariables")
     outputs = []
+    # FMI 3.0 §2.4.7.4: exactly one independent variable, floating point, without start value.
+    ET.SubElement(variables, "Float64", {
+        "name": "time", "valueReference": str(VR_TIME), "causality": "independent", "variability": "continuous",
+        "description": "Simulation time",
+    })
     if description.bus.error_input:
         ET.SubElement(variables, "Int32", {
             "name": "ErrorInjection", "valueReference": str(VR_ERROR), "causality": "input",
@@ -205,6 +211,8 @@ def runtime_configuration(description: Description, token: str) -> bytes:
         description.bus.name,
         "# Error injection input: <VR>, or -1",
         str(VR_ERROR if description.bus.error_input else -1),
+        "# Independent variable: <VR>, or -1",
+        str(VR_TIME),
         "# Bus notifications: 0 or 1",
         "1" if description.bus_notifications else "0",
         "# Parameters: <NB>, then <NAME> <VALUE>",

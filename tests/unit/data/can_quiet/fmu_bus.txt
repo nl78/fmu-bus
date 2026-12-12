@@ -2,6 +2,8 @@
 {test-can-quiet}
 CAN
 100
+# Independent variable: <VR>, or -1
+-1
 0
 0
 # Boolean constants: <NB>, then <VR> <0|1>

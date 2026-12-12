@@ -60,6 +60,9 @@ def test_fmu_content(tmp_path, binaries):
 
     variables = {variable.get("name"): variable for variable in md.find("ModelVariables")}
     assert "ErrorInjection" not in variables                    # the IDEAL bus has no error input
+    independent = [v for v in variables.values() if v.get("causality") == "independent"]
+    assert [(v.tag, v.get("name"), v.get("valueReference"), v.get("start")) for v in independent] == \
+        [("Float64", "time", "0", None)]
     assert variables["Node2.Rx_Data"].get("maxSize") == "100"
     assert variables["Node2.Rx_Data"].get("mimeType") == 'application/org.fmi-standard.fmi-ls-bus.lin; version="1.0.0-rc.1"'
     assert variables["Node1.Tx_Data"].get("clocks") == variables["Node1.Tx_Clock"].get("valueReference")
@@ -86,7 +89,7 @@ def test_fmu_content(tmp_path, binaries):
 def test_runtime_configuration():
     lines = runtime_configuration(description(), "{token}").decode().splitlines()
     data = [line for line in lines if not line.startswith("#")]
-    assert data == ["{token}", "IDEAL", "-1", "0", "0", "0", "2", "10 11 12 13 14 2048 2048 Node1",
+    assert data == ["{token}", "IDEAL", "-1", "0", "0", "0", "0", "2", "10 11 12 13 14 2048 2048 Node1",
                     "15 16 17 18 19 100 100 Node2"]
 
 
@@ -117,7 +120,7 @@ def test_cli(tmp_path, capsys):
 def test_can_configuration():
     can = parse({"name": "Can", "bus": "CAN", "parameters": {"CAN_BAUDRATE": 250000}, "nodes": ["A"]})
     data = [line for line in runtime_configuration(can, "{t}").decode().splitlines() if not line.startswith("#")]
-    assert data == ["{t}", "CAN", "1", "1", "1", "CAN_BAUDRATE 250000", "0", "1", "10 11 12 13 14 2048 2048 A"]
+    assert data == ["{t}", "CAN", "1", "0", "1", "1", "CAN_BAUDRATE 250000", "0", "1", "10 11 12 13 14 2048 2048 A"]
 
 
 def test_ethernet_segment_terminal(tmp_path, binaries):

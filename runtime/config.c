@@ -13,6 +13,7 @@
  *   <instantiationToken>
  *   <bus type>
  *   <VR of the error input, or -1>
+ *   <VR of the independent variable (time), or -1>
  *   <bus notifications: 0 or 1>
  *   <NB parameters>
  *   <NAME> <VALUE>                                                     (NB lines)
@@ -203,6 +204,8 @@ static int read_config(reader_t *reader, config_t *config) {
         return reader_error(reader, "missing bus type.");
     if (read_line(reader) || parse_vr(reader->line, &config->vr_error, &end) || *end != '\0')
         return reader_error(reader, "expected the value reference of the error input, or -1.");
+    if (read_line(reader) || parse_vr(reader->line, &config->vr_time, &end) || *end != '\0')
+        return reader_error(reader, "expected the value reference of the independent variable, or -1.");
     if (read_line(reader) || (strcmp(reader->line, "0") != 0 && strcmp(reader->line, "1") != 0))
         return reader_error(reader, "expected the bus notifications: 0 or 1.");
     config->bus_notifications = (reader->line[0] == '1');
