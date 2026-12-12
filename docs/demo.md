@@ -1,11 +1,11 @@
-# Comparison with fmi-ls-bus-examples
+# Demo with fmi-ls-bus-examples
 
-The same two Network FMUs of the FMI-LS-BUS examples ([fmi-ls-bus-examples](https://github.com/modelica/fmi-ls-bus-examples),
-as the FMU Manipulation Toolbox ships them) are simulated with four buses, in an FMU Container of the toolbox:
+The same two Network FMUs of the FMI-LS-BUS examples ([fmi-ls-bus-examples](https://github.com/modelica/fmi-ls-bus-examples)) 
+are simulated with four buses, in an FMU Container of the toolbox:
 
 | Bus | |
 |---|---|
-| **reference** | the Bus Simulation of the examples |
+| **reference** | the Bus Simulation of the ls-bus-examples |
 | **ideal** | the [ideal bus](buses/ideal.md) of fmu-bus |
 | **realistic** | the bus of fmu-bus of the network: [CAN](buses/can.md), [LIN](buses/lin.md), [Ethernet](buses/ethernet.md), [FlexRay](buses/flexray.md) |
 | **realistic, fixed nodes** | the same bus, with the nodes fixed to follow FMI-LS-BUS 1.3.0-rc.1 (see [Try the demo](getting-started.md#try-the-demo)) |
@@ -14,10 +14,13 @@ as the FMU Manipulation Toolbox ships them) are simulated with four buses, in an
 python demo/compare.py                  # every bus; or: python demo/compare.py can flexray
 ```
 
-The script needs what the [demo](getting-started.md#try-the-demo) needs. It writes the tables below in
-`demo/build/comparison.md`, and for each simulation its container, datalog and log in `demo/build/comparison/`. The
-operations delivered by the bus are read from the datalog of the container (as `datalog2pcap` does: one operation per
-activation of the `Tx_Clock`), the frames received from the logs of the nodes.
+The script has the prerequisites of the [demo](getting-started.md#try-the-demo): fmu-bus installed with
+`.[integration]`, its runtime installed (`cmake --install build`) and a C compiler. It builds the nodes and the buses
+itself (it runs `demo/build.py --no-simulate` first), so the demo need not be run before.
+
+It writes the tables below in `demo/build/comparison.md`, and for each simulation its container, datalog and log in
+`demo/build/comparison/`. The operations delivered by the bus are read from the datalog of the container (as
+`datalog2pcap` does: one operation per activation of the `Tx_Clock`), the frames received from the logs of the nodes.
 
 Columns: *Frames received by the nodes*: as the nodes log them; *Transmit delivered*, *Confirm*, *Configuration
 delivered*: operations written by the bus in the `Tx_Data` of the nodes; *First deliveries*: times of the first two
