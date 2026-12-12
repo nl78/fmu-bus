@@ -1,5 +1,14 @@
 # Getting started
 
+## Install
+
+```
+pip install fmu-bus
+```
+
+The package holds the runtime of every supported platform (`x86_64-windows`, `x86_64-linux`, `aarch64-darwin`). To
+work on the sources, build the runtime and install the package from the clone, as below.
+
 ## Build the runtime
 
 The runtime is a C11 shared library, built with CMake 3.16 or later.
@@ -17,9 +26,10 @@ cmake --install build --config Release
 ```
 
 The library lands in `fmu_bus/resources/<platform>/fmu_bus.<ext>`, `<platform>` being the platform tuple of FMI 3.0
-(for instance `aarch64-darwin`). The generator embeds every platform found there into the FMU.
+(for instance `aarch64-darwin`). The generator embeds every platform found there into the FMU: a local build holds the
+runtime of its own platform only.
 
-## Install the generator
+## Install the generator from the sources
 
 Python 3.10 or later; its only dependency is `jsonschema`.
 

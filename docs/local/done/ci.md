@@ -1,6 +1,6 @@
 # Plan: continuous integration, documentation and release of `fmu-bus`
 
-**Created**: 12 December 2026 — **Status**: steps 1-4 done — **Repository**: `github.com/nl78/fmu-bus`
+**Created**: 12 December 2026 — **Status**: done (steps 1-5) — **Repository**: `github.com/nl78/fmu-bus`
 
 ## Context
 
@@ -72,6 +72,11 @@ Both deployments wait for the strict build. The deployments fetch the `gh-pages`
   the `gh-pages` branch created, the Trusted Publisher of PyPI for `nl78/fmu-bus`, workflow `release.yml`.
 
 ### Step 5 — User documentation
+
+**Done.** `docs/development.md` (version, CI, documentation, release procedure and the settings to make once on GitHub
+and PyPI), `docs/index.md` and `docs/getting-started.md` (installation from PyPI, platforms), README (badges,
+installation). The branches `integration` and `gh-pages` (empty, with `.nojekyll`) are created locally, to be pushed by
+the user.
 
 - `docs/development.md`: CI, documentation channels, release procedure (tag format, Trusted Publisher); README:
   installation from PyPI, badges; the platforms of the home page.

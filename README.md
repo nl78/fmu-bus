@@ -1,5 +1,9 @@
 # fmu-bus
 
+[![CI](https://github.com/nl78/fmu-bus/actions/workflows/ci.yml/badge.svg)](https://github.com/nl78/fmu-bus/actions/workflows/ci.yml)
+[![Documentation](https://github.com/nl78/fmu-bus/actions/workflows/make_doc.yml/badge.svg)](https://nl78.github.io/fmu-bus/)
+[![PyPI](https://img.shields.io/pypi/v/fmu-bus)](https://pypi.org/project/fmu-bus/)
+
 Generator of **FMI-LS-BUS Bus Simulation FMUs**. A generated FMU simulates one network (CAN, CAN FD, CAN XL, LIN,
 Ethernet or FlexRay) with its timing — transmission time from the baud rate, arbitration, collisions, errors,
 confirmations, status and wake-up — between the Network FMUs connected to its Bus Terminals.
@@ -8,8 +12,15 @@ confirmations, status and wake-up — between the Network FMUs connected to its 
 - One C runtime (`runtime/`) shared by every generated FMU; the Python package `fmu_bus` writes
   `modelDescription.xml`, the terminals and the configuration of the runtime from a JSON description of the network.
 
-Documentation: `docs/` (mkdocs: `pip install -e '.[docs]'`, then `mkdocs serve`). The runtime is built and tested on
-macOS; Linux and Windows are not built yet.
+Documentation: <https://nl78.github.io/fmu-bus/>.
+
+## Install
+
+```
+pip install fmu-bus
+```
+
+The package holds the runtime of `x86_64-windows`, `x86_64-linux` and `aarch64-darwin`.
 
 ## Build the runtime
 

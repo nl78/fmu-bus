@@ -33,5 +33,14 @@ and wake-up.
 fmu-bus powertrain.json
 ```
 
+Install it from PyPI:
+
+```
+pip install fmu-bus
+```
+
+The package holds the runtime of `x86_64-windows`, `x86_64-linux` and `aarch64-darwin`: every generated FMU runs on
+these three platforms.
+
 !!! note "Status"
-    FMI-LS-BUS `v1.3.0-rc.1`. The runtime is built and tested on macOS; Linux and Windows are not built yet.
+    FMI-LS-BUS `v1.3.0-rc.1`.

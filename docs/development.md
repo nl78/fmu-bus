@@ -50,9 +50,39 @@ cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DFMU_BUS_SANITIZE=ON
 cmake --build build-asan && ./build-asan/fmu_bus_tests
 ```
 
+## Version
+
+The version comes from the git tags (setuptools-scm): `V1.0` gives `1.0`, a commit after it `1.1.devN+g<commit>`. It is
+written in `fmu_bus/_version.py` (not tracked) when the package is built or installed.
+
+## Continuous integration
+
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | pull requests, pushes to `main` and `integration`, manual | runtime built and tested on `x86_64-windows`, `x86_64-linux`, `aarch64-darwin` (`build-native.yml`); native tests under the sanitizers; tests of the generator with the three runtimes, integration test with the checker of the FMU Manipulation Toolbox; sdist and wheel checked, uploaded as the `package` artifact |
+| `make_doc.yml` | pushes to `main` and `integration`, pull requests on the documentation, manual | strict build of the documentation; publication to `gh-pages`: `main` at the root, `integration` in `integration/` |
+| `release.yml` | tags `V*` or `v*` | check of the tag, `ci.yml`, publication to PyPI, GitHub Release |
+
 ## Documentation
 
 ```
 pip install -e '.[docs]'
 mkdocs serve
 ```
+
+Published at <https://nl78.github.io/fmu-bus/> (stable, from `main`) and <https://nl78.github.io/fmu-bus/integration/>
+(development, from `integration`).
+
+## Release
+
+1. Tag the commit of `main` with `V<version>`, the version being a PEP 440 version in its normalized form: `V1.0`,
+   `V1.1a1`, `V1.1rc2`. A `.devN` tag is refused but `.dev0` (setuptools-scm could not version the commits after it).
+   `python tools/check_release_tag.py V1.0` checks it before pushing.
+2. Push the tag: `release.yml` checks it, runs the whole CI, publishes the package to PyPI, and creates the GitHub
+   Release with the wheel and the sdist (a pre-release for the `a`, `b`, `rc` and `dev` tags).
+
+Set up once:
+
+- **GitHub Pages**: a `gh-pages` branch on GitHub, and Settings → Pages → Deploy from a branch → `gh-pages`, `/ (root)`.
+- **PyPI**: a Trusted Publisher for the project `fmu-bus` (a "pending publisher" before the first release): owner `nl78`,
+  repository `fmu-bus`, workflow `release.yml`, no environment.
