@@ -8,7 +8,8 @@ confirmations, status and wake-up — between the Network FMUs connected to its 
 - One C runtime (`runtime/`) shared by every generated FMU; the Python package `fmu_bus` writes
   `modelDescription.xml`, the terminals and the configuration of the runtime from a JSON description of the network.
 
-Status: under development, see `docs/local/fmu_bus.md`.
+Documentation: `docs/` (mkdocs: `pip install -e '.[docs]'`, then `mkdocs serve`). The runtime is built and tested on
+macOS; Linux and Windows are not built yet.
 
 ## Build the runtime
 

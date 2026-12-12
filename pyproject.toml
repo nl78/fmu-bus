@@ -14,6 +14,8 @@ dependencies = ["jsonschema>=4"]
 test = ["pytest"]
 # Integration tests with the FMU Manipulation Toolbox (checker, container) and FMPy.
 integration = ["pytest", "fmu-manipulation-toolbox", "fmpy"]
+# User documentation (mkdocs build).
+docs = ["mkdocs>=1.6", "mkdocs-material>=9.5"]
 
 [project.scripts]
 fmu-bus = "fmu_bus.cli:main"

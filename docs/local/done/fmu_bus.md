@@ -1,6 +1,6 @@
 # Plan: `fmu-bus`, a generated FMI-LS-BUS Bus Simulation FMU
 
-**Created**: 7 December 2026 — **Status**: steps 1-8 done — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
+**Created**: 7 December 2026 — **Status**: done (steps 1-9), Linux and Windows postponed — **Repository**: `~/Devel/fmu-bus` (local, not pushed) —
 **Reference**: FMI-LS-BUS 1.3 ([`v1.3.0-rc.1`](https://github.com/modelica/fmi-ls-bus/releases/tag/v1.3.0-rc.1), then the
 final 1.3.0)
 
@@ -465,6 +465,13 @@ CI (D12).
 
 ### Step 9 — User documentation
 
+**Done.** Decision (validated with the user, 2026-12-11): mkdocs, as the toolbox (theme material, without the plugins
+`minify` and `mkdocstrings` it does not need). `mkdocs.yml` publishes `docs/` but `docs/local/`: home, getting started
+(build, generator, exit codes, use in the toolbox container), description of the network (keys, parameters per bus),
+FMI interface (variables and value references, `ErrorInjection` per bus, terminals, clocks, errors of the simulation,
+logging), one page per bus (behavior, errors, limits), development (layout, engines, runtime configuration, tests).
+Extra `docs` of the package; `mkdocs build --strict` passes. The README points to the documentation.
+
 - `README.md` and `docs/`: installation, the command line tool, the JSON format with an example per bus, the FMI
   interface of the generated FMU (variables, clocks, error input and its codes, parameters), the behavior simulated for
   each bus and its limits (no Ethernet switch, no coldstart emulation), how to use it with the toolbox container.
@@ -472,3 +479,14 @@ CI (D12).
 
 **To decide with the user at the start of the step**: the format of the documentation (Markdown in the repository,
 or mkdocs like the toolbox).
+
+---
+
+## Open points
+
+- Linux and Windows: build, tests, FMUs with the binaries of several platforms (step 8).
+- LS-BUS 1.3.0 final: not released on 2026-12-09; update the headers and the MIME types when it is.
+- No Network FMU that follows `v1.3.0-rc.1` is at hand for LIN, Ethernet and FlexRay: the demos of
+  `tests/data/ls-bus-demos` (branch `lin-ethernet` of `fmi-ls-bus-examples`) send no `NODE_TYPE` (LIN) or `Configuration`
+  (Ethernet), and the FlexRay demos use the API of 1.1.0-alpha.1. To be fixed in `fmi-ls-bus-examples`.
+- CAN XL frame format to be checked against ISO 11898-1:2024.
