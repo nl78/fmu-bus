@@ -41,7 +41,8 @@ No MCP connection. Later, the window is also opened from the launcher of the FMU
    └─────────────────────────────────────────────────────────────────────────┘
    ```
 5. **Parameters**: the fields follow the bus type (`BUS_TYPES[bus].parameters`). An empty field is not written; its
-   default is shown as placeholder. Booleans are check boxes with three states: default, true, false. The values
+   default is shown as placeholder. Booleans are lists `default (<value>)`, `true`, `false` (the images
+   of the theme have no partially checked state). The values
    typed for another bus type are kept during the session, so switching back restores them; only those of the
    current type are written. `Network` is enabled with `IDEAL` only; `ETHERNET_PHY` is shown with `IDEAL` only when the
    network is `ETHERNET`.
