@@ -22,7 +22,7 @@ Changes asked after the first version of `fmu-bus-gui` (plan `done/gui.md`):
      error (`name: no name, and no FMU file to take it from.`).
    - Command line: the FMU file is `-o`, else `<name>.fmu` with a `name`, else `<stem of the JSON>.fmu`; the default
      name is the identifier of the stem of that FMU file.
-2. **GUI without a Name field**. The group `FMU` keeps `Description`. A `name` read from a JSON file is kept and
+2. **GUI without a Name field**. `Description` moves to the group `Bus` (the group `FMU` had nothing else). A `name` read from a JSON file is kept and
    written back (it gives the default name of the FMU file), but not shown. `Generate FMU…` takes the name from the
    FMU file chosen, when the description has none. The schematic shows the name when there is one, else the bus type
    only.
@@ -46,8 +46,8 @@ Changes asked after the first version of `fmu-bus-gui` (plan `done/gui.md`):
    text of the boxes and of the annotations always has the size of the font of the window.
 7. **Layout** (user's choice): from top to bottom, in a vertical splitter:
    - the schematic, across the whole width;
-   - the configuration in 2 columns: on the left `FMU`, `Bus` and `Parameters` (scrolled when too high), on the right
-     `Nodes (Bus Terminals)`;
+   - the configuration in 2 columns: on the left `Bus` and `Parameters`, scrolled when too high (never squeezed: the
+     layout has the constraint `SetMinimumSize`), on the right `Nodes (Bus Terminals)`;
    - the status line and the log;
 
    then the buttons: `New`, `Open…`, `Save`, `Generate FMU…`, and `Exit` on the right.

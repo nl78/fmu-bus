@@ -8,6 +8,7 @@ from ..description import DEFAULT_MAX_SIZE, DescriptionError, load_schema, parse
 BUS_NAMES = list(load_schema()["properties"]["bus"]["enum"])
 NETWORK_NAMES = list(load_schema()["properties"]["network"]["enum"])
 KEYS = list(load_schema()["properties"])        # order of the keys in the JSON written
+DEFAULT_NAME = "Bus"            # name of the FMU checked while it has no file
 
 
 @dataclass
@@ -19,7 +20,7 @@ class NodeState:
 @dataclass
 class FormState:
     """What the form holds: the fields as typed, so that an invalid value is kept and reported."""
-    name: str = "Bus"
+    name: str = ""              # no field: kept from the JSON file read; empty: the name of the FMU file
     description: str = ""
     bus: str = "CAN"
     network: str = "CAN"        # used with the IDEAL bus only
@@ -81,7 +82,7 @@ def _parameter_text(value) -> str:
 
 def to_json(state: FormState) -> dict:
     """The JSON description of the form: busNotifications always written, empty fields left out."""
-    data = {"name": state.name}
+    data = {"name": state.name} if state.name else {}
     if state.description:
         data["description"] = state.description
     data["bus"] = state.bus
@@ -161,10 +162,12 @@ def from_json(data) -> tuple:
     return state, warnings
 
 
-def validate(state: FormState) -> tuple:
-    """(description, []) when the form gives a valid description, else (None, errors)."""
+def validate(state: FormState, default_name: str = DEFAULT_NAME) -> tuple:
+    """(description, []) when the form gives a valid description, else (None, errors).
+
+    `default_name`: the name of the FMU when the state has none (that of the FMU file, when it is generated)."""
     try:
-        return parse(to_json(state)), []
+        return parse(to_json(state), default_name), []
     except DescriptionError as error:
         return None, str(error).splitlines()
 

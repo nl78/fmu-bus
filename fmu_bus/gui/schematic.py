@@ -34,7 +34,8 @@ def format_value(name: str, text: str) -> str:
 
 
 class SchematicView(QGraphicsView):
-    """Read-only view of the bus. A click on a Bus Terminal emits `node_clicked` with the index of its node."""
+    """Read-only view of the bus, at 1:1 (the text keeps its size; the view scrolls when the bus is larger than it).
+    A click on a Bus Terminal emits `node_clicked` with the index of its node."""
 
     node_clicked = Signal(int)
 
@@ -91,7 +92,7 @@ class SchematicView(QGraphicsView):
         y = BUS_Y + 16
         if BUS_TYPES[state.bus].error_input:
             self._error_input(bus_left, colors["error_input"])
-        title = f"{state.name or '?'} · {state.bus}"
+        title = f"{state.name} · {state.bus}" if state.name else state.bus
         if state.bus == "IDEAL":
             title += f" ({state.network})"
         y = self._line(title, bold, colors["text"], 0, y)
@@ -103,7 +104,6 @@ class SchematicView(QGraphicsView):
             y = self._line(line, fixed, colors["annotation"] if is_default else colors["text"], 0, y)
 
         scene.setSceneRect(scene.itemsBoundingRect().adjusted(-20, -20, 20, 20))
-        self._fit()
 
     def _text(self, text, font, color, x, y, parent=None):
         """Text centered on x, its top at y."""
@@ -141,18 +141,6 @@ class SchematicView(QGraphicsView):
         self._text("ErrorInjection", self.font(), color, x, BUS_Y - 72)
 
     # ── View ─────────────────────────────────────────────────────────────
-
-    def _fit(self):
-        """1:1 when the schematic fits in the view, else scaled down to fit."""
-        self.resetTransform()
-        rect = self.sceneRect()
-        viewport = self.viewport().rect()
-        if rect.width() > viewport.width() or rect.height() > viewport.height():
-            self.fitInView(rect, Qt.AspectRatioMode.KeepAspectRatio)
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self._fit()
 
     def mousePressEvent(self, event):
         for item in self.items(event.position().toPoint()):

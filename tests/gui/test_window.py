@@ -9,7 +9,7 @@ pytest.importorskip("PySide6")
 pytest.importorskip("pytestqt")
 
 from PySide6.QtCore import Qt                                   # noqa: E402
-from PySide6.QtWidgets import QLineEdit, QMessageBox             # noqa: E402
+from PySide6.QtWidgets import QComboBox, QLineEdit, QMessageBox, QPushButton  # noqa: E402
 
 from fmu_bus import generator                                   # noqa: E402
 from fmu_bus.gui import window as window_module                 # noqa: E402
@@ -44,7 +44,7 @@ def no_question(monkeypatch):
 
 def test_open(qtbot):
     window = opened(qtbot, "can.json")
-    assert window.name_edit.text() == "CanBus"
+    assert window.state.name == "CanBus"                 # kept, not shown
     assert window.bus_combo.currentText() == "CAN"
     assert not window.network_combo.isEnabled()
     assert window.notifications_check.isChecked()
@@ -57,17 +57,36 @@ def test_open(qtbot):
     assert "Opened" in window.log.toPlainText()
 
 
-def test_invalid_name(qtbot):
+def test_invalid_max_size(qtbot):
     window = opened(qtbot, "can.json")
-    type_text(window.name_edit, "1Bus")
+    type_text(window.max_size_edit, "big")
     assert not window.generate_button.isEnabled()
-    assert window.name_edit.property("invalid")
-    assert "name: '1Bus' does not match" in window.status.text()
+    assert window.max_size_edit.property("invalid")
+    assert "maxSize: 'big' is not of type 'integer'" in window.status.text()
     assert window.windowTitle().endswith("can.json *")
-    type_text(window.name_edit, "CanBus")
+    type_text(window.max_size_edit, "")
     assert window.generate_button.isEnabled()
-    assert not window.name_edit.property("invalid")
+    assert not window.max_size_edit.property("invalid")
     assert window.windowTitle().endswith("can.json")
+
+
+def test_new_description_without_name(qtbot):
+    window = MainWindow()
+    qtbot.addWidget(window)
+    assert "name" not in json_of(window)
+    assert window.description.name == "Bus"
+    assert window.generate_button.isEnabled()
+
+
+def test_same_sizes(qtbot):
+    window = opened(qtbot, "flexray.json")
+    widgets = [widget for kind in (QPushButton, QComboBox, QLineEdit) for widget in window.findChildren(kind)]
+    assert len({widget.height() for widget in widgets}) == 1
+    assert len({button.width() for button in window.bottom_buttons}) == 1
+    assert {button.width() for button in window.node_buttons} == {widgets[0].height()}
+    assert [button.text() for button in window.bottom_buttons] == ["New", "Open…", "Save", "Generate FMU…", "Exit"]
+    window.bus_combo.setCurrentText("CAN")
+    assert {widget.height() for widget in window.parameter_widgets.values()} == {widgets[0].height()}
 
 
 def test_ideal_bus(qtbot):
@@ -130,6 +149,15 @@ def test_schematic(qtbot):
     assert window.selected_node() == 1
 
 
+def test_schematic_at_one_to_one(qtbot):
+    window = opened(qtbot, "can.json")
+    window.show()
+    for _ in range(20):
+        window.add_node()
+    assert window.schematic.transform().isIdentity()
+    assert window.schematic.horizontalScrollBar().maximum() > 0
+
+
 def test_format_value():
     assert format_value("CAN_BAUDRATE", "500000") == "500 kbit/s"
     assert format_value("FLEXRAY_BAUDRATE", "10000000") == "10 Mbit/s"
@@ -150,10 +178,14 @@ def test_save(qtbot, tmp_path):
     assert json.loads(path.read_text("utf-8")) == {
         "name": "LinBus", "description": "LIN bus of the demo", "bus": "LIN", "maxSize": 64,
         "busNotifications": True, "nodes": ["Node1", "Node2"]}
+    # Save always asks for the file.
     window.ask_save_path = lambda: tmp_path / "Other.json"
-    window.path = None
     assert window.save()
     assert window.path == tmp_path / "Other.json"
+    window.ask_save_path = lambda: None
+    type_text(window.max_size_edit, "32")
+    assert not window.save()
+    assert window.is_modified()
 
 
 def test_open_with_warnings(qtbot, tmp_path):
@@ -171,16 +203,15 @@ def test_open_with_warnings(qtbot, tmp_path):
 
 def test_ask_discard(qtbot, monkeypatch, tmp_path):
     window = opened(qtbot, "can.json")
-    type_text(window.name_edit, "Other")
+    type_text(window.description_edit, "Other")
     monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.StandardButton.Cancel)
     window.new()
-    assert window.state.name == "Other"
+    assert window.state.description == "Other"
     monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.StandardButton.Save)
     window.ask_save_path = lambda: tmp_path / "Other.json"
-    window.path = None
     window.new()
-    assert json.loads((tmp_path / "Other.json").read_text())["name"] == "Other"
-    assert window.state.name == "Bus"
+    assert json.loads((tmp_path / "Other.json").read_text())["description"] == "Other"
+    assert window.state.description == ""
     assert window.path is None
 
 
@@ -199,8 +230,19 @@ def test_generate(qtbot, monkeypatch, tmp_path, binaries):
     window.generate()
     with zipfile.ZipFile(tmp_path / "Ethernet.fmu") as fmu:
         assert "binaries/aarch64-darwin/EthernetBus.dylib" in fmu.namelist()
-    assert "written: ETHERNET bus, 2 Bus Terminals." in window.log.toPlainText()
+    assert "written: FMU 'EthernetBus', ETHERNET bus, 2 Bus Terminals." in window.log.toPlainText()
     assert tmp_path.as_uri() in window.log.toHtml()
+
+
+def test_generate_named_after_the_file(qtbot, monkeypatch, tmp_path, binaries):
+    monkeypatch.setattr(window_module, "generate", functools.partial(generator.generate, binaries_directory=binaries))
+    window = MainWindow()
+    qtbot.addWidget(window)
+    window.ask_fmu_path = lambda: tmp_path / "my-can.fmu"
+    window.generate()
+    with zipfile.ZipFile(tmp_path / "my-can.fmu") as fmu:
+        assert "binaries/aarch64-darwin/my_can.dylib" in fmu.namelist()
+    assert "written: FMU 'my_can', CAN bus, 2 Bus Terminals." in window.log.toPlainText()
 
 
 def test_generate_without_runtime(qtbot, monkeypatch, tmp_path):

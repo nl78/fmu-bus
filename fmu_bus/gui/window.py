@@ -7,15 +7,15 @@ from pathlib import Path
 from PySide6.QtCore import QDir, Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QFormLayout, QGroupBox,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea,
+                               QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QMessageBox, QPushButton, QScrollArea,
                                QSplitter, QTableWidget, QTableWidgetItem, QTextBrowser, QVBoxLayout, QWidget)
 
 from .. import __version__
 from ..buses import BUS_TYPES
-from ..description import DEFAULT_MAX_SIZE, DescriptionError
+from ..description import DEFAULT_MAX_SIZE, DescriptionError, identifier
 from ..generator import GeneratorError, generate
-from .model import (BUS_NAMES, NETWORK_NAMES, FormState, NodeState, default_text, error_fields, from_json, to_json,
-                    validate)
+from .model import (BUS_NAMES, DEFAULT_NAME, NETWORK_NAMES, FormState, NodeState, default_text, error_fields,
+                    from_json, to_json, validate)
 from .schematic import SchematicView
 from .style import IMAGES, gui_style, log_color
 
@@ -49,7 +49,7 @@ class MainWindow(QWidget):
         if str(IMAGES) not in QDir.searchPaths("images"):
             QDir.addSearchPath("images", str(IMAGES))
         self.setStyleSheet(gui_style)
-        self.resize(1300, 950)
+        self.resize(1300, 960)
         self.state = FormState()
         self.path = None                    # JSON file of the description
         self.saved = to_json(self.state)    # JSON of the last save, to know whether the form is modified
@@ -60,14 +60,10 @@ class MainWindow(QWidget):
 
         root = QVBoxLayout(self)
         vertical = QSplitter(Qt.Orientation.Vertical)
-        horizontal = QSplitter(Qt.Orientation.Horizontal)
-        horizontal.addWidget(self._form())
         self.schematic = SchematicView()
+        vertical.addWidget(self.schematic)
+        vertical.addWidget(self._configuration())
         self.schematic.node_clicked.connect(self.nodes_table.selectRow)
-        horizontal.addWidget(self.schematic)
-        horizontal.setStretchFactor(1, 1)
-        horizontal.setSizes([520, 780])
-        vertical.addWidget(horizontal)
 
         bottom = QWidget()
         bottom_layout = QVBoxLayout(bottom)
@@ -83,43 +79,39 @@ class MainWindow(QWidget):
         bottom_layout.addWidget(self.log)
         vertical.addWidget(bottom)
         vertical.setStretchFactor(0, 1)
-        vertical.setSizes([800, 110])
+        vertical.setSizes([315, 470, 95])
         root.addWidget(vertical)
 
         buttons = QHBoxLayout()
-        buttons.addWidget(_button("New", "info", self.new))
-        buttons.addWidget(_button("Open…", "info", self.open))
-        self.save_button = _button("Save", "save", self.save)
-        buttons.addWidget(self.save_button)
-        buttons.addWidget(_button("Save as…", "save", self.save_as))
+        self.bottom_buttons = [_button("New", "info", self.new), _button("Open…", "info", self.open),
+                               _button("Save", "save", self.save)]
         self.generate_button = _button("Generate FMU…", "modify", self.generate)
-        buttons.addWidget(self.generate_button)
+        self.bottom_buttons.append(self.generate_button)
+        for button in self.bottom_buttons:
+            buttons.addWidget(button)
         buttons.addStretch()
-        buttons.addWidget(_button("Exit", "quit", self.close))
+        self.bottom_buttons.append(_button("Exit", "quit", self.close))
+        buttons.addWidget(self.bottom_buttons[-1])
         root.addLayout(buttons)
 
+        self._same_sizes()
         self._fill()
 
     # ── Form ─────────────────────────────────────────────────────────────
 
-    def _form(self) -> QWidget:
+    def _configuration(self) -> QWidget:
+        """The configuration in 2 columns: FMU, Bus and Parameters on the left, Nodes on the right."""
         form = QWidget()
         layout = QVBoxLayout(form)
-
-        fmu = QGroupBox("FMU")
-        fmu_layout = self._form_layout(fmu)
-        self.name_edit = QLineEdit()
-        self.name_edit.setToolTip("modelName and modelIdentifier of the FMU: a C identifier.")
-        self.name_edit.textEdited.connect(lambda text: self._set("name", text))
-        fmu_layout.addRow("Name", self.name_edit)
-        self.description_edit = QLineEdit()
-        self.description_edit.setToolTip("Description of the FMU (optional).")
-        self.description_edit.textEdited.connect(lambda text: self._set("description", text))
-        fmu_layout.addRow("Description", self.description_edit)
-        layout.addWidget(fmu)
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)     # scrolled, never squeezed
 
         bus = QGroupBox("Bus")
         bus_layout = self._form_layout(bus)
+        self.description_edit = QLineEdit()
+        self.description_edit.setToolTip("Description of the FMU (optional). The name of the FMU is the one of its "
+                                         "file.")
+        self.description_edit.textEdited.connect(lambda text: self._set("description", text))
+        bus_layout.addRow("Description", self.description_edit)
         self.bus_combo = QComboBox()
         self.bus_combo.addItems(BUS_NAMES)
         self.bus_combo.setToolTip("Bus type, i.e. the engine of the Bus Simulation.")
@@ -146,6 +138,11 @@ class MainWindow(QWidget):
         self.parameters_box = QGroupBox("Parameters")
         self.parameters_layout = self._form_layout(self.parameters_box)
         layout.addWidget(self.parameters_box)
+        layout.addStretch()
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(form)
 
         nodes = QGroupBox("Nodes (Bus Terminals)")
         nodes_layout = QHBoxLayout(nodes)
@@ -156,11 +153,11 @@ class MainWindow(QWidget):
         self.nodes_table.setAlternatingRowColors(True)
         self.nodes_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.nodes_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.nodes_table.setMinimumHeight(160)
         self.nodes_table.itemChanged.connect(self._node_edited)
         self.nodes_table.itemSelectionChanged.connect(self._draw)
         nodes_layout.addWidget(self.nodes_table)
         node_buttons = QVBoxLayout()
+        self.node_buttons = []
         for label, kind, slot, tip in (("+", "info", self.add_node, "Add a Bus Terminal"),
                                        ("−", "removal", self.remove_node, "Remove the selected Bus Terminal"),
                                        ("↑", "modify", lambda: self.move_node(-1), "Move up"),
@@ -169,15 +166,34 @@ class MainWindow(QWidget):
             button.setProperty("class", f"{kind} small")
             button.setToolTip(tip)
             node_buttons.addWidget(button)
+            self.node_buttons.append(button)
         node_buttons.addStretch()
         nodes_layout.addLayout(node_buttons)
-        layout.addWidget(nodes, 1)
 
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setWidget(form)
-        scroll.setMinimumWidth(460)
-        return scroll
+        columns = QSplitter(Qt.Orientation.Horizontal)
+        columns.addWidget(scroll)
+        columns.addWidget(nodes)
+        columns.setSizes([650, 650])
+        return columns
+
+    def _height(self) -> int:
+        """The height of the push buttons, lists and text fields: that of a list under the style, 30 at least."""
+        self.bus_combo.ensurePolished()
+        return max(30, self.bus_combo.sizeHint().height())
+
+    def _same_sizes(self, widgets=None):
+        """Same height for the push buttons, lists and text fields (all of them, or `widgets`); the buttons at the
+        bottom have the same width, the buttons of the nodes are squares."""
+        height = self._height()
+        if widgets is None:
+            widgets = [widget for kind in (QPushButton, QComboBox, QLineEdit) for widget in self.findChildren(kind)]
+            width = max(button.sizeHint().width() for button in self.bottom_buttons)
+            for button in self.bottom_buttons:
+                button.setFixedWidth(width)
+            for button in self.node_buttons:
+                button.setFixedWidth(height)
+        for widget in widgets:
+            widget.setFixedHeight(height)
 
     @staticmethod
     def _form_layout(box: QGroupBox) -> QFormLayout:
@@ -189,7 +205,6 @@ class MainWindow(QWidget):
         """Fill every widget from the state."""
         self._updating = True
         state = self.state
-        self.name_edit.setText(state.name)
         self.description_edit.setText(state.description)
         self.bus_combo.setCurrentText(state.bus)
         self.network_combo.setCurrentText(state.network)
@@ -229,6 +244,7 @@ class MainWindow(QWidget):
             label.setToolTip(spec.description)
             self.parameters_layout.addRow(label, widget)
             self.parameter_widgets[name] = widget
+        self._same_sizes(self.parameter_widgets.values())
         self.parameters_box.setTitle(f"Parameters ({state.bus})")
         self.parameters_box.setVisible(bool(self.parameter_widgets))
         self._updating = updating
@@ -317,9 +333,8 @@ class MainWindow(QWidget):
         return to_json(self.state) != self.saved
 
     def _refresh(self):
-        self.description, self.errors = validate(self.state)
+        self.description, self.errors = validate(self.state, self.default_name())
         fields = error_fields(self.errors)
-        _set_invalid(self.name_edit, "name" in fields)
         _set_invalid(self.description_edit, "description" in fields)
         _set_invalid(self.bus_combo, "bus" in fields)
         _set_invalid(self.network_combo, "network" in fields)
@@ -382,17 +397,22 @@ class MainWindow(QWidget):
         return Path(path) if path else None
 
     def ask_save_path(self) -> Path | None:
-        start = self.path or self._directory() / f"{self.state.name or 'Bus'}.json"
+        start = self.path or self._directory() / f"{self.state.name or DEFAULT_NAME}.json"
         path, _ = QFileDialog.getSaveFileName(self, "Save the description", str(start), "JSON description (*.json)")
         return Path(path) if path else None
 
     def ask_fmu_path(self) -> Path | None:
-        start = self._directory() / f"{self.description.name}.fmu"
-        path, _ = QFileDialog.getSaveFileName(self, "Generate the FMU", str(start), "FMU (*.fmu)")
+        stem = self.state.name or (self.path.stem if self.path else DEFAULT_NAME)
+        path, _ = QFileDialog.getSaveFileName(self, "Generate the FMU", str(self._directory() / f"{stem}.fmu"),
+                                              "FMU (*.fmu)")
         return Path(path) if path else None
 
     def _directory(self) -> Path:
         return self.path.parent if self.path else Path.cwd()
+
+    def default_name(self) -> str:
+        """The name of the FMU checked while it has no file: the one the FMU file proposed would give."""
+        return identifier(self.path.stem) if self.path else DEFAULT_NAME
 
     def new(self):
         if not self.ask_discard():
@@ -433,11 +453,7 @@ class MainWindow(QWidget):
         return True
 
     def save(self) -> bool:
-        if self.path is None:
-            return self.save_as()
-        return self.save_file(self.path)
-
-    def save_as(self) -> bool:
+        """Save the description, always asking for the file (the current one proposed)."""
         path = self.ask_save_path()
         return path is not None and self.save_file(path)
 
@@ -461,13 +477,15 @@ class MainWindow(QWidget):
         path = self.ask_fmu_path()
         if path is None:
             return
+        # Without a name in the description, the FMU is named after its file.
+        description, _ = validate(self.state, identifier(path.stem))
         try:
-            generate(self.description, path)
+            generate(description, path)
         except (GeneratorError, OSError) as error:
             self.message(f"fmu-bus: {error}", "ERROR")
             return
-        self.message(f"'{path}' written: {self.description.bus.name} bus, {len(self.description.nodes)} "
-                     f"Bus Terminals. Folder:", "OK", link=path.parent)
+        self.message(f"'{path}' written: FMU '{description.name}', {description.bus.name} bus, "
+                     f"{len(description.nodes)} Bus Terminals. Folder:", "OK", link=path.parent)
 
     def closeEvent(self, event):
         if self.ask_discard():
