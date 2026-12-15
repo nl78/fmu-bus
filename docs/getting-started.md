@@ -59,6 +59,11 @@ fmu-bus: invalid description 'bus.json':
 nodes/1: 'Node 2' is not valid under any of the given schemas
 ```
 
+## Graphical interface
+
+`fmu-bus-gui` edits the description, saves it and generates the FMU, with a schematic of the bus. It needs the extra
+`gui` (PySide6): `pip install 'fmu-bus[gui]'`. See [Graphical interface](gui.md).
+
 ## Use it in a simulation
 
 Connect each Network FMU to one Bus Terminal of the Bus Simulation: its `Tx_Data`/`Tx_Clock` to the `Rx_Data`/`Rx_Clock`
