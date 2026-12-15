@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 
 from ..buses import BUS_TYPES
-from ..description import DEFAULT_MAX_SIZE, Description, DescriptionError, load_schema, parse
+from ..description import DEFAULT_MAX_SIZE, DescriptionError, load_schema, parse
 
 BUS_NAMES = list(load_schema()["properties"]["bus"]["enum"])
 NETWORK_NAMES = list(load_schema()["properties"]["network"]["enum"])
@@ -190,9 +190,10 @@ def default_text(bus: str, name: str) -> str:
     return _parameter_text(BUS_TYPES[bus].parameters[name].default)
 
 
-def effective_parameters(description: Description) -> dict:
-    """Every parameter of the bus with its value: the one of the description, or the default of the runtime."""
-    names = list(description.bus.parameters)
-    if description.bus.name == "IDEAL" and description.network != "ETHERNET":
-        names.remove("ETHERNET_PHY")
-    return {name: description.parameters.get(name, description.bus.parameters[name].default) for name in names}
+def parameter_values(state: FormState) -> list:
+    """The parameters shown, with their value: [(name, text, is_default)], the default when the field is empty."""
+    values = []
+    for name in state.shown_parameters():
+        text = state.parameter(name).strip()
+        values.append((name, text, False) if text else (name, default_text(state.bus, name), True))
+    return values

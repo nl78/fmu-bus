@@ -60,7 +60,8 @@ No MCP connection. Later, the window is also opened from the launcher of the FMU
    type) are listed as warnings in the log, and are lost at the next save.
 10. **Validation**: live, by `description.parse()` on the JSON the form would write. The errors are shown in the log
     (one line per error), the faulty field is framed in red, and `Generate FMU…` is disabled while the description
-    is invalid. The status (valid / invalid) is the first line of the log.
+    is invalid. The status (valid / invalid, and the errors) is a line above the log, which keeps the history of the
+    actions (opened, saved, generated, warnings).
 11. **Modified state**: `*` in the title while the description differs from the saved file. `New`, `Open…`, `Exit` and
     closing the window ask to save, discard or cancel.
 12. **Generation**: `Generate FMU…` asks the path of the FMU (default: `<name>.fmu` next to the JSON, or in the
@@ -116,19 +117,16 @@ Commit: `GUI: model of the form, JSON written and read`
 - `fmu_bus/gui/app.py`: `QApplication`, style, `main()`.
 - Tests with `pytest-qt` in `tests/gui/test_window.py`.
 
-Commit: `GUI: main window (form, nodes, validation, open and save)`
-
 ### Step 4: schematic
 
 - `fmu_bus/gui/schematic.py` (decision 13), tests.
 
-Commit: `GUI: schematic of the bus`
-
 ### Step 5: generation
 
-- `Generate FMU…` (decision 12), test with the runtime of the package (skipped without it).
+- `Generate FMU…` (decision 12), tested with a fake runtime, as `tests/generator`.
 
-Commit: `GUI: generation of the FMU`
+Steps 3 to 5 in one commit (the window draws the schematic and generates):
+`GUI: main window (form, nodes, validation, open and save), schematic of the bus, generation of the FMU`
 
 ### Step 6: plugin object
 

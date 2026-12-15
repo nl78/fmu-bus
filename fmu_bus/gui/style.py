@@ -91,10 +91,13 @@ _STYLE = """
         padding: 0 4px;
         color: #dddddd;
     }}
-    QTextBrowser, QGraphicsView {{
+    QTextBrowser {{
         font: {font_textbrowser};
         background-color: #282830;
         color: #b5bab9;
+    }}
+    QGraphicsView {{
+        background-color: #282830;
     }}
     QCheckBox::indicator {{
         width: 32px;
@@ -181,5 +184,7 @@ SCHEMATIC = {
     "text": "#dddddd",
     "annotation": "#b5bab9",
     "error_input": "#F54927",
-    "invalid": "#6e6b6b",
+    # Invalid description: everything greyed.
+    "invalid": "#8a8a8a",
+    "invalid_box": "#3a3a44",
 }

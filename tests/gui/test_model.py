@@ -5,8 +5,8 @@ import pytest
 
 from fmu_bus.buses import BUS_TYPES
 from fmu_bus.description import DescriptionError, parse
-from fmu_bus.gui.model import (FormState, NodeState, default_max_size, effective_parameters, error_fields, from_json,
-                               to_json, validate)
+from fmu_bus.gui.model import (FormState, NodeState, default_max_size, error_fields, from_json,
+                               parameter_values, to_json, validate)
 
 BUSES = sorted((Path(__file__).resolve().parents[2] / "demo" / "buses").glob("*.json"))
 
@@ -116,11 +116,10 @@ def test_duplicate_names_reported_on_the_nodes():
     assert error_fields(errors) == {"nodes"}
 
 
-def test_effective_parameters():
+def test_parameter_values():
     state = FormState()
     state.set_parameter("CAN_BAUDRATE", "250000")
-    description, _ = validate(state)
-    assert effective_parameters(description) == {"CAN_BAUDRATE": 250000, "CAN_FD_BAUDRATE": 2000000,
-                                                 "CAN_XL_BAUDRATE": 10000000}
-    description, _ = validate(FormState(bus="IDEAL", network="LIN"))
-    assert effective_parameters(description) == {}
+    assert parameter_values(state) == [("CAN_BAUDRATE", "250000", False), ("CAN_FD_BAUDRATE", "2000000", True),
+                                       ("CAN_XL_BAUDRATE", "10000000", True)]
+    assert parameter_values(FormState(bus="IDEAL", network="LIN")) == []
+    assert parameter_values(FormState(bus="FLEXRAY"))[2] == ("FLEXRAY_DELIVERY_ON_BOUNDARY", "true", True)
