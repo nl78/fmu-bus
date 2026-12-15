@@ -77,6 +77,8 @@ pip install 'fmu-bus[gui]'
 fmu-bus-gui [description.json]
 ```
 
+![fmu-bus-gui: a CAN bus with 3 nodes](docs/assets/gui.png)
+
 ## License
 
 fmu-bus is free software, under the GNU General Public License version 3 (`LICENSE.md`, full text in `COPYING`).
