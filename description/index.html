@@ -459,6 +459,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graphical interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../demo/" class="md-nav__link">
         
   
@@ -911,8 +939,8 @@ bus type.</p>
 <tbody>
 <tr>
 <td><code>name</code></td>
-<td>yes</td>
-<td><code>modelName</code> and <code>modelIdentifier</code> of the FMU: a C identifier.</td>
+<td></td>
+<td><code>modelName</code> and <code>modelIdentifier</code> of the FMU: a C identifier. Default: the name of the FMU file, as a C identifier (each character other than a letter, a digit or <code>_</code> becomes <code>_</code>, and <code>_</code> comes before a leading digit: <code>2-can.fmu</code> gives <code>_2_can</code>).</td>
 </tr>
 <tr>
 <td><code>description</code></td>

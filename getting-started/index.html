@@ -16,7 +16,7 @@
         <link rel="prev" href="..">
       
       
-        <link rel="next" href="../demo/">
+        <link rel="next" href="../gui/">
       
       
         
@@ -537,6 +537,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphical-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Graphical interface
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#use-it-in-a-simulation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -562,6 +573,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graphical interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -955,6 +994,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphical-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Graphical interface
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#use-it-in-a-simulation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1022,7 +1072,9 @@ runtime of its own platform only.</p>
 <h2 id="generate-an-fmu">Generate an FMU<a class="headerlink" href="#generate-an-fmu" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>fmu-bus &lt;description.json&gt; [-o &lt;output.fmu&gt;]
 </code></pre></div>
-<p>Without <code>-o</code>, the FMU is written as <code>&lt;name&gt;.fmu</code> in the current directory.</p>
+<p>Without <code>-o</code>, the FMU is written in the current directory: <code>&lt;name&gt;.fmu</code> when the description has a <code>name</code>, else
+under the name of the description (<code>can.json</code> gives <code>can.fmu</code>). Without <code>name</code> in the description, the
+<code>modelIdentifier</code> of the FMU is the name of its file, as a C identifier (<code>2-can.fmu</code> gives <code>_2_can</code>).</p>
 <table>
 <thead>
 <tr>
@@ -1049,6 +1101,9 @@ runtime of its own platform only.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>fmu-bus: invalid description 'bus.json':
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>nodes/1: 'Node 2' is not valid under any of the given schemas
 </code></pre></div>
+<h2 id="graphical-interface">Graphical interface<a class="headerlink" href="#graphical-interface" title="Permanent link">&para;</a></h2>
+<p><code>fmu-bus-gui</code> edits the description, saves it and generates the FMU, with a schematic of the bus. It needs the extra
+<code>gui</code> (PySide6): <code>pip install 'fmu-bus[gui]'</code>. See <a href="../gui/">Graphical interface</a>.</p>
 <h2 id="use-it-in-a-simulation">Use it in a simulation<a class="headerlink" href="#use-it-in-a-simulation" title="Permanent link">&para;</a></h2>
 <p>Connect each Network FMU to one Bus Terminal of the Bus Simulation: its <code>Tx_Data</code>/<code>Tx_Clock</code> to the <code>Rx_Data</code>/<code>Rx_Clock</code>
 of the Bus Terminal, and the other way round. The importer must support FMI 3.0 clocks, the Event Mode and variable

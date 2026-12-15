@@ -452,6 +452,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graphical interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../demo/" class="md-nav__link">
         
   
@@ -1056,12 +1084,20 @@
 <td>Python package: schema and checks of the description, generator, command line tool</td>
 </tr>
 <tr>
+<td><code>fmu_bus/gui/</code></td>
+<td>graphical interface <code>fmu-bus-gui</code> (PySide6): model of the form (<code>model.py</code>, without Qt), window, schematic, style of the FMU Manipulation Toolbox</td>
+</tr>
+<tr>
 <td><code>tests/unit/</code></td>
 <td>native tests (CTest), with a minimal importer (<code>importer.c</code>)</td>
 </tr>
 <tr>
 <td><code>tests/generator/</code></td>
 <td>tests of the generator (pytest)</td>
+</tr>
+<tr>
+<td><code>tests/gui/</code></td>
+<td>tests of the graphical interface (pytest-qt; only <code>test_model.py</code> without PySide6)</td>
 </tr>
 <tr>
 <td><code>fmu_bus/icons/</code></td>
@@ -1096,6 +1132,7 @@ but the first one):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ctest --test-dir build                          # native tests
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pip install -e '.[test]' &amp;&amp; pytest tests/generator
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>pip install -e '.[integration]' &amp;&amp; pytest       # with the FMU Manipulation Toolbox and FMPy
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>pip install -e '.[test-gui]' &amp;&amp; pytest tests/gui  # the graphical interface (PySide6, pytest-qt), without display
 </code></pre></div>
 <p>The native tests also run under AddressSanitizer and UndefinedBehaviorSanitizer:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DFMU_BUS_SANITIZE=ON
