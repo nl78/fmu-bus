@@ -19,6 +19,7 @@ and wake-up.
   terminals, the LS-BUS manifest (`isBusSimulationFMU="true"`) and the configuration of the runtime from a JSON
   [description of the network](description.md).
 - Errors can be injected during the simulation through the input `ErrorInjection`.
+- A [graphical interface](gui.md), `fmu-bus-gui`, edits the description and generates the FMU.
 
 ```json
 {

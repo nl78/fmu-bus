@@ -76,6 +76,7 @@ nav:
   - Home: index.md
   - Usage:
     - Getting started: getting-started.md
+    - Graphical interface: gui.md
     - Demo: demo.md
     - Description of the network: description.md
     - FMI interface: fmi-interface.md

@@ -70,9 +70,21 @@ fmu-bus description.json -o Bus.fmu
 }
 ```
 
+The graphical interface edits the description, saves it and generates the FMU, with a schematic of the bus:
+
+```
+pip install 'fmu-bus[gui]'
+fmu-bus-gui [description.json]
+```
+
+![fmu-bus-gui: a CAN bus with 3 nodes](docs/assets/gui.png)
+
 ## License
 
 fmu-bus is free software, under the GNU General Public License version 3 (`LICENSE.md`, full text in `COPYING`).
+The style of the graphical interface and its images come from the
+[FMU Manipulation Toolbox](https://github.com/grouperenault/fmu_manipulation_toolbox), under the BSD 2-Clause License
+(`fmu_bus/gui/fmu-manipulation-toolbox-LICENSE.txt`).
 Each generated FMU contains the runtime of fmu-bus: it holds these licenses in `documentation/licenses/`.
 
 It includes the headers of FMI 3.0 (`include/fmi3`) and of FMI-LS-BUS (`include/ls-bus`), under the BSD 2-Clause

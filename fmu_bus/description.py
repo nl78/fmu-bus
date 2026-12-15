@@ -52,12 +52,27 @@ def _location(error: jsonschema.ValidationError) -> str:
     return "/".join(str(item) for item in error.absolute_path) or "(root)"
 
 
-def parse(data) -> Description:
-    """Check a decoded JSON description and return it with its defaults applied."""
+def identifier(text: str) -> str:
+    """A C identifier made of a text, e.g. the stem of an FMU file: '2-can' gives '_2_can'."""
+    name = re.sub(r"[^A-Za-z0-9_]", "_", text)
+    return f"_{name}" if not name or name[0].isdigit() else name
+
+
+def parse(data, default_name: str | None = None) -> Description:
+    """Check a decoded JSON description and return it with its defaults applied.
+
+    `default_name`: the name of the FMU when the description has none, usually `identifier()` of the stem of the FMU
+    file."""
     validator = jsonschema.Draft202012Validator(load_schema())
     errors = sorted(validator.iter_errors(data), key=lambda error: list(error.absolute_path))
     if errors:
         raise DescriptionError("\n".join(f"{_location(error)}: {error.message}" for error in errors))
+
+    name = data.get("name", default_name)
+    if name is None:
+        raise DescriptionError("name: no name, and no FMU file to take it from.")
+    if not re.fullmatch(load_schema()["properties"]["name"]["pattern"], name):
+        raise DescriptionError(f"name: '{name}' is not a C identifier.")
 
     bus = BUS_TYPES[data["bus"]]
     if not bus.implemented:
@@ -111,17 +126,17 @@ def parse(data) -> Description:
     if bus.error_input and "ErrorInjection" in names:
         raise DescriptionError("nodes: 'ErrorInjection' is the name of the error input of the FMU.")
 
-    return Description(name=data["name"], description=data.get("description", ""), bus=bus, network=network,
+    return Description(name=name, description=data.get("description", ""), bus=bus, network=network,
                        mime_type=mime_type,
                        max_size=max_size, bus_notifications=bus_notifications, parameters=parameters,
                        nodes=tuple(nodes))
 
 
-def load(path: Path) -> Description:
+def load(path: Path, default_name: str | None = None) -> Description:
     try:
         data = json.loads(Path(path).read_text("utf-8"))
     except OSError as error:
         raise DescriptionError(f"cannot read '{path}': {error.strerror}.") from error
     except json.JSONDecodeError as error:
         raise DescriptionError(f"'{path}' is not valid JSON: {error}.") from error
-    return parse(data)
+    return parse(data, default_name)

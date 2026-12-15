@@ -3,7 +3,7 @@ import json
 import pytest
 
 from fmu_bus.buses import MIME_TYPES
-from fmu_bus.description import DEFAULT_MAX_SIZE, DescriptionError, load, parse
+from fmu_bus.description import DEFAULT_MAX_SIZE, DescriptionError, identifier, load, parse
 
 
 def ideal(**changes):
@@ -18,6 +18,23 @@ def test_defaults():
     assert description.bus_notifications is False
     assert [(node.name, node.max_size) for node in description.nodes] == [("Node1", DEFAULT_MAX_SIZE),
                                                                          ("Node2", 4096)]
+
+
+def test_default_name():
+    data = ideal()
+    del data["name"]
+    assert parse(data, "FromFile").name == "FromFile"
+    assert parse(ideal(), "FromFile").name == "Bus"                 # the name of the description wins
+    with pytest.raises(DescriptionError, match="name: no name, and no FMU file to take it from."):
+        parse(data)
+    with pytest.raises(DescriptionError, match="name: '2bus' is not a C identifier."):
+        parse(data, "2bus")
+
+
+@pytest.mark.parametrize("text, name", [("CanBus", "CanBus"), ("my-bus", "my_bus"), ("2-can", "_2_can"),
+                                        ("bus.v2", "bus_v2"), ("", "_")])
+def test_identifier(text, name):
+    assert identifier(text) == name
 
 
 def test_max_size_of_the_bus():

@@ -44,7 +44,9 @@ python3 -m venv .venv
 fmu-bus <description.json> [-o <output.fmu>]
 ```
 
-Without `-o`, the FMU is written as `<name>.fmu` in the current directory.
+Without `-o`, the FMU is written in the current directory: `<name>.fmu` when the description has a `name`, else
+under the name of the description (`can.json` gives `can.fmu`). Without `name` in the description, the
+`modelIdentifier` of the FMU is the name of its file, as a C identifier (`2-can.fmu` gives `_2_can`).
 
 | Exit code | Meaning |
 |---|---|
@@ -58,6 +60,11 @@ An invalid description is reported with the location of each error:
 fmu-bus: invalid description 'bus.json':
 nodes/1: 'Node 2' is not valid under any of the given schemas
 ```
+
+## Graphical interface
+
+`fmu-bus-gui` edits the description, saves it and generates the FMU, with a schematic of the bus. It needs the extra
+`gui` (PySide6): `pip install 'fmu-bus[gui]'`. See [Graphical interface](gui.md).
 
 ## Use it in a simulation
 

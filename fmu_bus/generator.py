@@ -51,7 +51,8 @@ def boolean_constants(description: Description) -> list:
     """Boolean constant outputs of the Configuration Terminals besides BusNotifications: (VR, name, value)."""
     constants = []
     if description.bus.name == "FLEXRAY":
-        value = description.parameters.get("FLEXRAY_DELIVERY_ON_BOUNDARY", True)
+        value = description.parameters.get("FLEXRAY_DELIVERY_ON_BOUNDARY",
+                                          description.bus.parameters["FLEXRAY_DELIVERY_ON_BOUNDARY"].default)
         for index, node in enumerate(description.nodes):
             constants.append((VR_FIRST_CONSTANT + index, f"{node.name}.Configuration.DeliveryOnBoundary", value))
     return constants

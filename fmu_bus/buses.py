@@ -19,6 +19,7 @@ class Parameter:
     minimum: float | None = None
     description: str = ""
     pattern: str | None = None              # regular expression of a str parameter
+    default: object = None                  # value of the runtime when the description does not give it
 
 
 @dataclass(frozen=True)
@@ -31,7 +32,8 @@ class BusType:
 
 
 ETHERNET_PHY = Parameter(str, None, "PHY of the segment, as named by IEEE 802.3 aPhyType, which gives its bit rate "
-                                    "(100BASE-T1).", pattern=r"[0-9]+(\.[0-9]+)?G?BASE.+")
+                                    "(100BASE-T1).", pattern=r"[0-9]+(\.[0-9]+)?G?BASE.+",
+                         default="100BASE-T1")
 
 BUS_TYPES = {
     # The ideal bus sends its own Configuration to Ethernet nodes: ETHERNET_PHY, with the network ETHERNET only.
@@ -39,25 +41,28 @@ BUS_TYPES = {
                      parameters={"ETHERNET_PHY": ETHERNET_PHY}),
     "CAN": BusType("CAN", implemented=True, error_input=True, notifications=True, parameters={
         "CAN_BAUDRATE": Parameter(int, 1, "Default bit rate of Classical CAN and of the arbitration phase, in bit/s "
-                                          "(500000)."),
-        "CAN_FD_BAUDRATE": Parameter(int, 1, "Default bit rate of the data phase of CAN FD, in bit/s (2000000)."),
-        "CAN_XL_BAUDRATE": Parameter(int, 1, "Default bit rate of the data phase of CAN XL, in bit/s (10000000)."),
+                                          "(500000).", default=500000),
+        "CAN_FD_BAUDRATE": Parameter(int, 1, "Default bit rate of the data phase of CAN FD, in bit/s (2000000).",
+                                     default=2000000),
+        "CAN_XL_BAUDRATE": Parameter(int, 1, "Default bit rate of the data phase of CAN XL, in bit/s (10000000).",
+                                     default=10000000),
     }),
     "LIN": BusType("LIN", implemented=True, error_input=True, notifications=True, parameters={
-        "LIN_BAUDRATE": Parameter(int, 1, "Default bit rate, in bit/s (19200)."),
+        "LIN_BAUDRATE": Parameter(int, 1, "Default bit rate, in bit/s (19200).", default=19200),
         "LIN_NO_RESPONSE_TIMEOUT": Parameter(float, 1, "Time after the end of a Header without Response before the "
-                                                       "NO_RESPONSE_ERROR, in bits (126: the longest Response)."),
+                                                       "NO_RESPONSE_ERROR, in bits (126: the longest Response).",
+                                         default=126.0),
     }),
     "ETHERNET": BusType("ETHERNET", implemented=True, error_input=True, notifications=True, parameters={
         "ETHERNET_PHY": ETHERNET_PHY,
         "ETHERNET_COLLISION_WINDOW": Parameter(float, 1, "Multidrop: a Transmit that starts within this time after "
                                                          "the start of the frame on the medium collides with it, in "
-                                                         "bits (512)."),
+                                                         "bits (512).", default=512.0),
     }),
     "FLEXRAY": BusType("FLEXRAY", implemented=True, error_input=True, notifications=True, parameters={
-        "FLEXRAY_BAUDRATE": Parameter(int, 1, "Bit rate, in bit/s (10000000)."),
-        "FLEXRAY_TSS": Parameter(int, 0, "Transmission start sequence, in bits (11)."),
+        "FLEXRAY_BAUDRATE": Parameter(int, 1, "Bit rate, in bit/s (10000000).", default=10000000),
+        "FLEXRAY_TSS": Parameter(int, 0, "Transmission start sequence, in bits (11).", default=11),
         "FLEXRAY_DELIVERY_ON_BOUNDARY": Parameter(bool, None, "Frames delivered at the end of their slot (true), or "
-                                                              "at the end of the frame (false)."),
+                                                              "at the end of the frame (false).", default=True),
     }),
 }

@@ -7,8 +7,10 @@
 | `runtime/` | C runtime: FMI 3.0 entry points (`fmi3.c`), configuration (`config.c`), scheduler of deliveries and timers (`scheduler.c`), instance (`bus.c`), one engine per bus type (`engine_*.c`) |
 | `include/fmi3`, `include/ls-bus` | headers of FMI 3.0 and FMI-LS-BUS `v1.3.0-rc.1`, copied, not edited |
 | `fmu_bus/` | Python package: schema and checks of the description, generator, command line tool |
+| `fmu_bus/gui/` | graphical interface `fmu-bus-gui` (PySide6): model of the form (`model.py`, without Qt), window, schematic, style of the FMU Manipulation Toolbox |
 | `tests/unit/` | native tests (CTest), with a minimal importer (`importer.c`) |
 | `tests/generator/` | tests of the generator (pytest) |
+| `tests/gui/` | tests of the graphical interface (pytest-qt; only `test_model.py` without PySide6) |
 | `fmu_bus/icons/` | icon of the FMUs (`icon.png`, `icon.svg`), drawn by `tools/make_icon.py` (Pillow) with the logo and favicon of the documentation (`docs/assets/`) |
 | `tests/integration/` | the generated FMUs in the FMU Manipulation Toolbox (checker, container) |
 
@@ -43,6 +45,7 @@ but the first one):
 ctest --test-dir build                          # native tests
 pip install -e '.[test]' && pytest tests/generator
 pip install -e '.[integration]' && pytest       # with the FMU Manipulation Toolbox and FMPy
+pip install -e '.[test-gui]' && pytest tests/gui  # the graphical interface (PySide6, pytest-qt), without display
 ```
 
 The native tests also run under AddressSanitizer and UndefinedBehaviorSanitizer:
