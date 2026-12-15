@@ -1,16 +1,14 @@
-"""Command `fmu-bus-gui`: the window of fmu-bus in its own application, with the style of the toolbox."""
+"""Command `fmu-bus-gui`: the window of fmu-bus in its own application."""
 
 import argparse
 import sys
 from importlib import resources
 from pathlib import Path
 
-from PySide6.QtCore import QDir
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from .. import __version__
-from .style import IMAGES, gui_style
 from .window import MainWindow
 
 
@@ -23,10 +21,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def application(argv: list) -> QApplication:
-    """The application with the style of the window (the toolbox sets its own when it hosts the window)."""
+    """The application of the window, which sets its style itself (window.py)."""
     app = QApplication(argv)
-    QDir.addSearchPath("images", str(IMAGES))
-    app.setStyleSheet(gui_style)
     app.setWindowIcon(QIcon(str(resources.files("fmu_bus").joinpath("icons", "icon.png"))))
     return app
 

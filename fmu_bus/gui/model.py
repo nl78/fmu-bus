@@ -74,6 +74,8 @@ def _parameter_value(bus: str, name: str, text: str):
 def _parameter_text(value) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))      # 126, not 126.0
     return str(value)
 
 

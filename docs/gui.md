@@ -14,6 +14,13 @@ pip install 'fmu-bus[gui]'
 fmu-bus-gui [description.json]
 ```
 
+## In the launcher of the FMU Manipulation Toolbox
+
+When fmu-bus is installed with the extra `gui` next to the
+[FMU Manipulation Toolbox](https://github.com/grouperenault/fmu_manipulation_toolbox), its launcher `fmutoolbox` shows
+the tile **FMU Bus Generator**, which opens the same window. fmu-bus declares it as a plugin of the launcher (entry
+point `fmu-bus` of the group `fmu_manipulation_toolbox.plugins`).
+
 ## Form
 
 | Group | Fields |

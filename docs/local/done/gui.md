@@ -18,7 +18,7 @@ No MCP connection. Later, the window is also opened from the launcher of the FMU
    (`>= 6.8.0, < 6.10` below Python 3.12, `>= 6.8.0` above). The command line tool and the generator never import
    PySide6.
 3. **Style**: the dark theme of the toolbox, copied into `fmu_bus/gui/style.py` (only the rules the window uses) with
-   the images of its check boxes. No dependency on the toolbox. The copied files keep the BSD 2-Clause notice of
+   the images of its check boxes, set on the window itself (see the plugin below). No dependency on the toolbox. The copied files keep the BSD 2-Clause notice of
    the toolbox (Renault SAS), shipped in `fmu_bus/gui/fmu-manipulation-toolbox-LICENSE.txt` (not in
    `fmu_bus/licenses/`, whose files are embedded in every generated FMU).
 4. **Window**: one window. Form on the left, schematic on the right, log below, buttons at the bottom (as in the
@@ -78,18 +78,18 @@ No MCP connection. Later, the window is also opened from the launcher of the FMU
     With an invalid description, the schematic shows what the form holds, greyed.
 14. **Language**: English, as the rest of fmu-bus.
 
-## Plugin for the toolbox launcher (to be confirmed)
+## Plugin for the toolbox launcher
 
-Proposed contract, to be implemented in the toolbox by a plan of its own:
+Contract implemented by the toolbox (branch `launcher-plugins`, its plan `launcher_plugins`):
 
-- entry point group `fmu_manipulation_toolbox.plugins`; fmu-bus declares
-  `fmu-bus = "fmu_bus.gui.plugin:plugin"`;
-- the object has `label: str` (text of the tile, `"FMU Bus\nGenerator"`), `icon: pathlib.Path` (PNG of the tile) and
-  `create_window() -> QWidget` (a top-level window, not shown);
-- the launcher adds one tile per plugin after its own tiles. A plugin that cannot be loaded is skipped, with a
-  warning;
-- hosted by the launcher, the window takes the style of the toolbox application: only `fmu-bus-gui` sets the style
-  sheet and the `images` search path of its `QApplication`.
+- entry point group `fmu_manipulation_toolbox.plugins`; fmu-bus declares `fmu-bus = "fmu_bus.gui.plugin"` (a
+  module);
+- the module has `label` (`"FMU Bus\nGenerator"`), `icon` (`fmu_bus/icons/icon.png`), `description` and
+  `create_window()` (a new `MainWindow`, not shown). It imports neither Qt nor the window at load: the launcher loads
+  it at its start;
+- the window sets its style sheet on itself, not on the application: the style sheet of the toolbox lacks some of
+  its rules (group boxes, width of the buttons, disabled lists), so the window looks the same in `fmu-bus-gui` and in
+  the launcher.
 
 ## Steps
 
@@ -130,7 +130,8 @@ Steps 3 to 5 in one commit (the window draws the schematic and generates):
 
 ### Step 6: plugin object
 
-- `fmu_bus/gui/plugin.py` and the entry point, once the contract is confirmed.
+- `fmu_bus/gui/plugin.py` and the entry point; the style sheet set on the window; `tests/gui/test_plugin.py`.
+- Checked with the launcher of the branch `launcher-plugins` of the toolbox: the tile opens the window.
 
 Commit: `GUI: plugin for the launcher of the FMU Manipulation Toolbox`
 

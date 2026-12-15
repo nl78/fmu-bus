@@ -4,7 +4,7 @@ import html
 import json
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import QDir, Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QFormLayout, QGroupBox,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea,
@@ -17,7 +17,7 @@ from ..generator import GeneratorError, generate
 from .model import (BUS_NAMES, NETWORK_NAMES, FormState, NodeState, default_text, error_fields, from_json, to_json,
                     validate)
 from .schematic import SchematicView
-from .style import log_color
+from .style import IMAGES, gui_style, log_color
 
 DEFAULT_LABEL = "default"
 
@@ -44,6 +44,11 @@ class MainWindow(QWidget):
         super().__init__(parent)
         self.setObjectName("fmu_bus_window")
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        # The style is set on the window, not on the application: the same in fmu-bus-gui and in the launcher of the
+        # toolbox, whose style sheet lacks some of its rules.
+        if str(IMAGES) not in QDir.searchPaths("images"):
+            QDir.addSearchPath("images", str(IMAGES))
+        self.setStyleSheet(gui_style)
         self.resize(1300, 950)
         self.state = FormState()
         self.path = None                    # JSON file of the description

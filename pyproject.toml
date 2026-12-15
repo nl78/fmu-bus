@@ -43,6 +43,10 @@ fmu-bus = "fmu_bus.cli:main"
 [project.gui-scripts]
 fmu-bus-gui = "fmu_bus.gui.app:main"
 
+# Tile of the launcher of the FMU Manipulation Toolbox (`fmutoolbox`), which opens the window of fmu-bus-gui.
+[project.entry-points."fmu_manipulation_toolbox.plugins"]
+fmu-bus = "fmu_bus.gui.plugin"
+
 [tool.setuptools.packages.find]
 include = ["fmu_bus*"]
 
