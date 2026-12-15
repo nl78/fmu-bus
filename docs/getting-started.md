@@ -44,7 +44,9 @@ python3 -m venv .venv
 fmu-bus <description.json> [-o <output.fmu>]
 ```
 
-Without `-o`, the FMU is written as `<name>.fmu` in the current directory.
+Without `-o`, the FMU is written in the current directory: `<name>.fmu` when the description has a `name`, else
+under the name of the description (`can.json` gives `can.fmu`). Without `name` in the description, the
+`modelIdentifier` of the FMU is the name of its file, as a C identifier (`2-can.fmu` gives `_2_can`).
 
 | Exit code | Meaning |
 |---|---|

@@ -18,7 +18,7 @@ bus type.
 
 | Key | Required | Description |
 |---|---|---|
-| `name` | yes | `modelName` and `modelIdentifier` of the FMU: a C identifier. |
+| `name` | | `modelName` and `modelIdentifier` of the FMU: a C identifier. Default: the name of the FMU file, as a C identifier (each character other than a letter, a digit or `_` becomes `_`, and `_` comes before a leading digit: `2-can.fmu` gives `_2_can`). |
 | `description` | | Description of the FMU. |
 | `bus` | yes | `CAN`, `LIN`, `ETHERNET`, `FLEXRAY` or `IDEAL`. |
 | `network` | with `IDEAL` only | `CAN`, `LIN`, `ETHERNET` or `FLEXRAY`: the MIME type of the Bus Terminals of the [ideal bus](buses/ideal.md). |
