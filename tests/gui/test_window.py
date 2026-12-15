@@ -257,3 +257,14 @@ def test_generate_without_runtime(qtbot, monkeypatch, tmp_path):
 def test_command_line():
     assert build_parser().parse_args(["bus.json"]).description == Path("bus.json")
     assert build_parser().parse_args([]).description is None
+
+
+def test_icons_of_the_application():
+    from fmu_bus.gui.style import IMAGES
+    from PySide6.QtGui import QImage
+    for name in ("icon-app.png", "icon-round.png"):
+        image = QImage(str(IMAGES / name))
+        assert (image.width(), image.height()) == (400, 400)
+    corner = QImage(str(IMAGES / "icon-app.png")).pixelColor(10, 10)
+    assert corner.alpha() == 0                      # the tile has a margin
+    assert QImage(str(IMAGES / "icon-round.png")).pixelColor(200, 2).alpha() > 0      # the disk fills the image

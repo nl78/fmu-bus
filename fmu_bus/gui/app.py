@@ -2,13 +2,13 @@
 
 import argparse
 import sys
-from importlib import resources
 from pathlib import Path
 
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from .. import __version__
+from .style import IMAGES
 from .window import MainWindow
 
 
@@ -21,9 +21,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def application(argv: list) -> QApplication:
-    """The application of the window, which sets its style itself (window.py)."""
+    """The application of the window, which sets its style itself (window.py). Its icon is the one of the toolbox's
+    kind: a disk on Windows, a tile with a margin elsewhere."""
     app = QApplication(argv)
-    app.setWindowIcon(QIcon(str(resources.files("fmu_bus").joinpath("icons", "icon.png"))))
+    if sys.platform == "win32":
+        import ctypes
+        app.setWindowIcon(QIcon(str(IMAGES / "icon-round.png")))
+        # The task bar shows the icon of the application, not the one of python.exe.
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("fmu-bus-gui")
+    else:
+        app.setWindowIcon(QIcon(str(IMAGES / "icon-app.png")))
     return app
 
 

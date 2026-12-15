@@ -5,8 +5,11 @@ three hollow nodes in zigzag above and below it, a frame on its way.
 - the tile (indigo square, white glyph): icon of the generated FMUs (FMI 3.0 §2.4.10: terminalsAndIcons/icon.png
   and icon.svg) and favicon of the documentation
 - the glyph alone (white, transparent background): logo in the indigo header of the documentation
+- the icons of the application fmu-bus-gui, as those of the FMU Manipulation Toolbox (400 × 400 pixels): the tile at
+  85 % of the image on macOS and Linux (icon-app.png), a disk on Windows (icon-round.png)
 
-    python tools/make_icon.py          # writes fmu_bus/icons/icon.svg, icon.png, docs/assets/logo.svg, favicon.svg
+    python tools/make_icon.py          # writes fmu_bus/icons/icon.svg, icon.png, docs/assets/logo.svg, favicon.svg,
+                                       # fmu_bus/gui/images/icon-app.png, icon-round.png
 
 Not shipped; the icons it writes are.
 """
@@ -21,6 +24,9 @@ FRAME = "#FFC107"               # amber
 
 TILE_CORNER = 4.4
 TILE_MARGIN, TILE_SCALE = 3.6, 0.7          # the glyph inside the tile
+APP_SIZE = 400                              # pixels of the icons of the application
+APP_TILE = 0.85                             # part of the image of icon-app.png covered by the tile
+ROUND_SCALE = 0.62                          # the glyph inside the disk of icon-round.png, within the circle
 BUS_Y, BUS_WIDTH = 12, 2                    # the bus crosses the whole width, of the glyph or of the tile
 NODES = ((6, -1), (18, -1), (12, +1))       # center x, side of the bus (-1 above, +1 below)
 NODE_W, NODE_H, NODE_CORNER, NODE_STROKE = 8, 7, 2.4, 2
@@ -31,6 +37,7 @@ FRAME_X, FRAME_W, FRAME_H, FRAME_CORNER = 8.2, 2.8, 4, 0.8
 ROOT = Path(__file__).resolve().parents[1]
 ICONS = ROOT / "fmu_bus" / "icons"
 ASSETS = ROOT / "docs" / "assets"
+GUI_IMAGES = ROOT / "fmu_bus" / "gui" / "images"
 
 
 def glyph():
@@ -44,16 +51,24 @@ def glyph():
     yield FRAME, FRAME_X, BUS_Y - FRAME_H / 2, FRAME_W, FRAME_H, FRAME_CORNER, None
 
 
-def tile():
-    """The glyph scaled in an indigo tile; its bus still crosses from edge to edge."""
-    yield BACKGROUND, 0, 0, GRID, GRID, TILE_CORNER, None
-    s = TILE_SCALE
+def tile(corner=TILE_CORNER, scale=TILE_SCALE):
+    """The glyph scaled in an indigo tile; its bus still crosses from edge to edge. With `corner` GRID / 2: a disk."""
+    yield BACKGROUND, 0, 0, GRID, GRID, corner, None
+    s, margin = scale, GRID * (1 - scale) / 2
     for color, x, y, width, height, corner, stroke in glyph():
         if width == GRID:                                   # the bus
-            yield color, 0, TILE_MARGIN + y * s, GRID, height * s, 0, None
+            yield color, 0, margin + y * s, GRID, height * s, 0, None
         else:
-            yield (color, TILE_MARGIN + x * s, TILE_MARGIN + y * s, width * s, height * s, corner * s,
+            yield (color, margin + x * s, margin + y * s, width * s, height * s, corner * s,
                    stroke and stroke * s)
+
+
+def placed(shapes, part):
+    """The shapes scaled to `part` of the canvas, centered."""
+    offset = GRID * (1 - part) / 2
+    for color, x, y, width, height, corner, stroke in shapes:
+        yield (color, offset + x * part, offset + y * part, width * part, height * part, corner * part,
+               stroke and stroke * part)
 
 
 def svg(shapes) -> str:
@@ -71,11 +86,11 @@ def svg(shapes) -> str:
     return "\n".join(lines) + "\n"
 
 
-def png(shapes, path: Path, supersampling: int = 4):
+def png(shapes, path: Path, supersampling: int = 4, size: int = SIZE):
     from PIL import Image, ImageDraw
 
-    k = SIZE * supersampling / GRID
-    image = Image.new("RGBA", (SIZE * supersampling,) * 2, (0, 0, 0, 0))
+    k = size * supersampling / GRID
+    image = Image.new("RGBA", (size * supersampling,) * 2, (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     for color, x, y, width, height, corner, stroke in shapes:
         box = [round(x * k), round(y * k), round((x + width) * k) - 1, round((y + height) * k) - 1]
@@ -83,7 +98,7 @@ def png(shapes, path: Path, supersampling: int = 4):
             draw.rounded_rectangle(box, radius=corner * k, outline=color, width=round(stroke * k))
         else:
             draw.rounded_rectangle(box, radius=corner * k, fill=color)
-    image.resize((SIZE, SIZE), Image.LANCZOS).save(path, optimize=True)
+    image.resize((size, size), Image.LANCZOS).save(path, optimize=True)
 
 
 def main():
@@ -92,7 +107,9 @@ def main():
     for path, text in written.items():
         path.write_text(text, encoding="utf-8")
     png(list(tile()), ICONS / "icon.png")
-    for path in [*written, ICONS / "icon.png"]:
+    png(list(placed(tile(), APP_TILE)), GUI_IMAGES / "icon-app.png", size=APP_SIZE)
+    png(list(tile(GRID / 2, ROUND_SCALE)), GUI_IMAGES / "icon-round.png", size=APP_SIZE)
+    for path in [*written, ICONS / "icon.png", GUI_IMAGES / "icon-app.png", GUI_IMAGES / "icon-round.png"]:
         print(f"Written {path.relative_to(ROOT)}")
 
 
