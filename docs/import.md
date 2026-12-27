@@ -33,6 +33,7 @@ schedules of the database are the business of the Network FMUs.
 |---|---|---|---|---|
 | DBC (`.dbc`) | canmatrix | one CAN cluster, named after the file | `BU_` | `CAN_BAUDRATE` from the attribute `Baudrate`, `CAN_FD_BAUDRATE` from `BaudrateCANFD` (their value, or the default of their definition) |
 | LDF (`.ldf`) | ldfparser | one LIN cluster, named after `Channel_name` (or the file) | the commander (`Master`), then the responders (`Slaves`) | `LIN_BAUDRATE` from `LIN_speed` |
+| ARXML (`.arxml`) | autosar-data | its `CAN-CLUSTER`, `LIN-CLUSTER`, `FLEXRAY-CLUSTER` and `ETHERNET-CLUSTER` | the `ECU-INSTANCE`s whose communication connectors a physical channel of the cluster references | the bit rate from `BAUDRATE`; CAN: `CAN_FD_BAUDRATE`, `CAN_XL_BAUDRATE` from `CAN-FD-BAUDRATE`, `CAN-XL-BAUDRATE`; FlexRay: `FLEXRAY_TSS` from `TRANSMISSION-START-SEQUENCE-DURATION` |
 | FIBEX (`.xml`) | the standard library | its `CLUSTER`s of protocol CAN, LIN, FlexRay or Ethernet (the others are left out) | the `ECU`s whose connectors reference a channel of the cluster | the bit rate from `SPEED`; FlexRay: `FLEXRAY_TSS` from `T-S-S-TRANSMITTER` |
 
 A bit rate does not tell the PHY of an Ethernet cluster (100 Mbit/s: `100BASE-T1` or `100BASE-TX`...):

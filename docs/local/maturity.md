@@ -246,6 +246,8 @@ the nodes of a LDF that publish no frame.
 - 7a. **Done.** Package `fmu_bus/importer`, command `fmu-bus-import`, DBC.
 - 7b. **Done.** LDF.
 - 7c. **Done.** FIBEX.
+- 7d. **Done.** ARXML; its test file is written by `tests/importer/data/make_arxml.py` (autosar-data), so that it
+  follows the schema of AUTOSAR.
 
 Extra `import` in `pyproject.toml`; the choice of the library of each format (cantools, canmatrix, ldfparser...)
 is proposed to the user at the start of its sub-step. One sub-step per format, in this order: DBC, LDF, FIBEX, ARXML: description (`nodes`, bit rates, parameters) generated from the database,
