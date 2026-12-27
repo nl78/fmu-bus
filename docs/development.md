@@ -63,7 +63,7 @@ cmake --build build-asan && ./build-asan/fmu_bus_tests
 
 ```
 pip install -e '.[lint]'
-ruff check fmu_bus tests tools demo             # Python: pycodestyle, pyflakes, bugbear, pyupgrade (pyproject.toml)
+ruff check fmu_bus tests tools demo examples        # Python: pycodestyle, pyflakes, bugbear, pyupgrade (pyproject.toml)
 mypy                                            # Python typing of fmu_bus
 cmake -S . -B build-tidy -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DBUILD_TESTING=OFF
 clang-tidy -p build-tidy runtime/*.c            # static analysis of the runtime (.clang-tidy)

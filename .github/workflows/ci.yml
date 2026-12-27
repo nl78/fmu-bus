@@ -86,7 +86,7 @@ jobs:
         pip install -e ".[lint,test]"
     - name: ruff and mypy
       run: |
-        ruff check fmu_bus tests tools demo
+        ruff check fmu_bus tests tools demo examples
         mypy
     - name: clang-tidy
       run: |

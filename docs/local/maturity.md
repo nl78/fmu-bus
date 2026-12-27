@@ -221,6 +221,13 @@ Commit: `Generator: atomic and reproducible FMUs, CLI --check, --dump-config and
 
 ### Step 6 — Conformance (S1, S2, S4, S6)
 
+**Done.** Checked against the specification of FMI-LS-BUS v1.3.0-rc.1 (the latest tag, 4 November 2026; no final
+1.3.0 yet): MIME types (§5.3.4), manifest (`fmi-ls-version="1.3.0-rc.1"`, `isBusSimulationFMU`), configuration
+variables of a Bus Simulation (`output`, `constant`), countdown Tx clocks; LS-BUS defines no error injection, which
+it leaves to the Bus Simulation. The XSD of FMI 3.0 is checked by `fmpy.validate_fmu` (step 4); the
+`InitialUnknown` question is not settled by the validators, which all accept the `ModelStructure`. The FMPy master
+script is `examples/fmpy_master.py` (documented at step 10).
+
 - One constant for the LS-BUS version, MIME versions checked against the headers; update to LS-BUS 1.3.0 when
   released.
 - XSD and `ModelStructure` checks; FMPy master script used as an interoperability test.

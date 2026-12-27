@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, field
 
+# Version of FMI-LS-BUS (manifest of the FMUs) and MIME types of its bus types (§5.3.4 of the specification). Updated
+# with the headers of include/ls-bus: tests/generator/test_buses.py checks them against include/ls-bus/VERSION.
 LS_BUS_VERSION = "1.3.0-rc.1"
 
 MIME_TYPES = {

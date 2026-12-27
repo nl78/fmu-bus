@@ -44,6 +44,12 @@ to the error again.
 
 Other values are ignored with a warning. The effect of each error is described with its bus.
 
+!!! note "An extension of fmu-bus"
+    FMI-LS-BUS defines no variable to inject errors: it leaves the bus features of a Bus Simulation FMU, failure
+    injection among them, to the Bus Simulation, which may expose its own variables. `ErrorInjection` and the coding
+    of its values are specific to fmu-bus; the errors themselves reach the Network FMUs as the `Bus Error` operations
+    of LS-BUS.
+
 ## Terminals
 
 `terminalsAndIcons/terminalsAndIcons.xml` declares one Bus Terminal (`org.fmi-ls-bus.network-terminal`, matching rule

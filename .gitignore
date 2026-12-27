@@ -14,3 +14,4 @@ demo/build/
 .coverage
 coverage/
 htmlcov/
+examples/build/
