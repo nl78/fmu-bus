@@ -42,6 +42,25 @@ def _reader(path: Path):
     raise DatabaseError(f"'{path}': unknown format of database (expected .dbc, .ldf, .arxml, or a FIBEX .xml).")
 
 
+def positive_rate(text, what: str) -> int | None:
+    """A bit rate of the database, in bit/s: a positive integer, or None when the database gives none."""
+    if text is None or str(text).strip() == "":
+        return None
+    try:
+        rate = int(float(str(text).strip()))
+    except ValueError as error:
+        raise DatabaseError(f"the {what} '{text}' is not a bit rate.") from error
+    if rate <= 0:
+        raise DatabaseError(f"the {what} '{text}' is not a positive bit rate.")
+    return rate
+
+
+def ethernet_warnings(rate: int) -> list:
+    """The bit rate of an Ethernet cluster does not tell its PHY (100BASE-T1 or 100BASE-TX...): ETHERNET_PHY is left
+    to its default."""
+    return [f"the Ethernet cluster has a bit rate of {rate} bit/s: set ETHERNET_PHY to its PHY (default 100BASE-T1)."]
+
+
 def missing_library(name: str) -> DatabaseError:
     return DatabaseError(f"the library {name} is needed to read this database: pip install 'fmu-bus[import]'.")
 
