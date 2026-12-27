@@ -45,6 +45,7 @@ def test_fmu_content(tmp_path, binaries):
             "binaries/x86_64-windows/Bus.dll",
             f"{LICENSES_PATH}/COPYING",
             f"{LICENSES_PATH}/LICENSE.md",
+            f"{LICENSES_PATH}/RUNTIME-EXCEPTION.md",
             f"{LICENSES_PATH}/fmi-ls-bus-LICENSE.txt",
             f"{LICENSES_PATH}/fmi3-LICENSE.txt",
             MANIFEST_PATH,
@@ -101,6 +102,7 @@ def test_licenses_are_copies():
     licenses = ROOT / "fmu_bus" / "licenses"
     assert (licenses / "LICENSE.md").read_bytes() == (ROOT / "LICENSE.md").read_bytes()
     assert (licenses / "COPYING").read_bytes() == (ROOT / "COPYING").read_bytes()
+    assert (licenses / "RUNTIME-EXCEPTION.md").read_bytes() == (ROOT / "RUNTIME-EXCEPTION.md").read_bytes()
     assert (licenses / "fmi-ls-bus-LICENSE.txt").read_bytes() == (ROOT / "include/ls-bus/LICENSE.txt").read_bytes()
     assert (licenses / "fmi3-LICENSE.txt").read_text() in (ROOT / "include/fmi3/fmi3Functions.h").read_text()
 

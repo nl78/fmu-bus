@@ -16,7 +16,18 @@ def test_missing_runtimes(tmp_path):
     with zipfile.ZipFile(wheel, "w") as archive:
         archive.writestr("fmu_bus/resources/x86_64-linux/fmu_bus.so", b"")
         archive.writestr("fmu_bus/resources/aarch64-darwin/fmu_bus.dylib", b"")
+        for name in check_wheel.LICENSES:
+            archive.writestr(f"fmu_bus/licenses/{name}", b"")
     assert check_wheel.missing_runtimes(str(wheel), ["x86_64-linux", "aarch64-darwin", "x86_64-windows"]) == \
         ["x86_64-windows"]
     assert check_wheel.main([str(wheel), "x86_64-linux"]) == 0
     assert check_wheel.main([str(wheel), "x86_64-windows"]) == 1
+
+
+def test_missing_licenses(tmp_path):
+    wheel = tmp_path / "fmu_bus-1.0-py3-none-any.whl"
+    with zipfile.ZipFile(wheel, "w") as archive:
+        archive.writestr("fmu_bus/resources/x86_64-linux/fmu_bus.so", b"")
+        archive.writestr("fmu_bus/licenses/LICENSE.md", b"")
+    assert "RUNTIME-EXCEPTION.md" in check_wheel.missing_licenses(str(wheel))
+    assert check_wheel.main([str(wheel), "x86_64-linux"]) == 1

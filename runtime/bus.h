@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only AND LicenseRef-fmu-bus-runtime-exception (LICENSE.md, RUNTIME-EXCEPTION.md) */
 #ifndef BUS_H
 #define BUS_H
 

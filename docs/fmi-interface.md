@@ -62,12 +62,18 @@ The FMU carries the logo of fmu-bus as its icon: `terminalsAndIcons/icon.png` (2
 
 ## Licenses
 
-The FMU contains the runtime of fmu-bus, under the GNU General Public License version 3, compiled with the headers of
-FMI 3.0 and FMI-LS-BUS, under the BSD 2-Clause License. Their licenses are in `documentation/licenses/`:
+The FMU contains the runtime of fmu-bus, under the GNU General Public License version 3 with the *fmu-bus runtime
+exception*, compiled with the headers of FMI 3.0 and FMI-LS-BUS, under the BSD 2-Clause License. The exception lets
+you convey the generated FMUs, and the works that contain or use them, under terms of your choice, provided that their
+runtime is unmodified, or modified with its source code made available under the same license (GPL version 3 with
+the exception). The generator and the graphical interface remain under the GPL version 3 only.
+
+The licenses are in `documentation/licenses/`:
 
 | File | |
 |---|---|
 | `LICENSE.md` | the notice of fmu-bus (GPL version 3) |
+| `RUNTIME-EXCEPTION.md` | the additional permission of the runtime |
 | `COPYING` | the full text of the GNU General Public License version 3 |
 | `fmi-ls-bus-LICENSE.txt` | the license of FMI-LS-BUS |
 | `fmi3-LICENSE.txt` | the license of the headers of FMI 3.0 |

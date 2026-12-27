@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only AND LicenseRef-fmu-bus-runtime-exception (LICENSE.md, RUNTIME-EXCEPTION.md) */
 #include <string.h>
 
 #include "fmi3Functions.h"
