@@ -314,7 +314,11 @@ int config_read(config_t *config, const logger_t *logger, const char *path) {
         const long size = ftell(reader.fp);
         reader.file_size = (size > 0) ? (size_t)size : 0;
     }
-    rewind(reader.fp);
+    if (fseek(reader.fp, 0, SEEK_SET) != 0) {
+        LOGGER_ERROR("Cannot read '%s'.", path);
+        fclose(reader.fp);
+        return -1;
+    }
     reader.line_size = 256;
     reader.line = malloc(reader.line_size);
     if (!reader.line) {
@@ -334,18 +338,16 @@ int config_read(config_t *config, const logger_t *logger, const char *path) {
 
 int config_read_file(config_t *config, const logger_t *logger, const char *dirname) {
     const size_t len = strlen(dirname);
-    char *path = malloc(len + sizeof(CONFIG_FILENAME) + 2);
+    const size_t size = len + sizeof(CONFIG_FILENAME) + 1;
+    const char *separator = (len > 0 && dirname[len - 1] != '/' && dirname[len - 1] != '\\') ? "/" : "";
+    char *path = malloc(size);
     int status;
 
     if (!path) {
         LOGGER_ERROR("Cannot allocate memory.");
         return -1;
     }
-    memcpy(path, dirname, len);
-    path[len] = '\0';
-    if (len > 0 && path[len - 1] != '/' && path[len - 1] != '\\')
-        strcat(path, "/");
-    strcat(path, CONFIG_FILENAME);
+    snprintf(path, size, "%s%s%s", dirname, separator, CONFIG_FILENAME);
 
     status = config_read(config, logger, path);
     free(path);
