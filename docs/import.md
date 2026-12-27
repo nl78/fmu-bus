@@ -32,3 +32,4 @@ schedules of the database are the business of the Network FMUs.
 | Format | Read with | Clusters | Nodes | Parameters |
 |---|---|---|---|---|
 | DBC (`.dbc`) | canmatrix | one CAN cluster, named after the file | `BU_` | `CAN_BAUDRATE` from the attribute `Baudrate`, `CAN_FD_BAUDRATE` from `BaudrateCANFD` (their value, or the default of their definition) |
+| LDF (`.ldf`) | ldfparser | one LIN cluster, named after `Channel_name` (or the file) | the commander (`Master`), then the responders (`Slaves`) | `LIN_BAUDRATE` from `LIN_speed` |

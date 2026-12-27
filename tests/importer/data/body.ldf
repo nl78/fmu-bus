@@ -1,0 +1,44 @@
+LIN_description_file;
+LIN_protocol_version = "2.1";
+LIN_language_version = "2.1";
+LIN_speed = 9.6 kbps;
+Channel_name = "BodyLin";
+
+Nodes {
+  Master: Door, 5 ms, 0.1 ms;
+  Slaves: Seat, Mirror;
+}
+
+Signals {
+  SeatPosition: 8, 0, Seat, Door;
+}
+
+Frames {
+  SeatFrame: 0x10, Seat, 1 {
+    SeatPosition, 0;
+  }
+}
+
+Node_attributes {
+  Seat {
+    LIN_protocol = "2.1";
+    configured_NAD = 0x01;
+    product_id = 0x0001, 0x0001, 0;
+    response_error = SeatPosition;
+    configurable_frames {
+      SeatFrame;
+    }
+  }
+  Mirror {
+    LIN_protocol = "2.1";
+    configured_NAD = 0x02;
+    product_id = 0x0001, 0x0002, 0;
+    response_error = SeatPosition;
+  }
+}
+
+Schedule_tables {
+  Normal {
+    SeatFrame delay 10 ms;
+  }
+}
