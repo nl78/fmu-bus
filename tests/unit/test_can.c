@@ -315,6 +315,32 @@ int test_can_incompatible_baudrates(void) {
 }
 
 
+/* STRICT = 0: a broken rule is a warning, the operation is answered with a Format Error, the simulation goes on. */
+int test_can_lenient(void) {
+    importer_t importer;
+    unsigned char configuration[] = { 0x40, 0, 0, 0, 13, 0, 0, 0, FMI3_LS_BUS_CAN_CONFIG_PARAM_TYPE_CAN_BAUDRATE,
+                                      0, 0, 0, 0 };
+    fmi3LsBusCanBaudrate baudrate = 250000;
+    unsigned char operation[64];
+    const size_t size = cc_transmit(operation, 0x123, payload, 8);
+
+    memcpy(configuration + 9, &baudrate, sizeof(baudrate));
+    TEST_ASSERT_EQUAL_INT(0, importer_start(&importer, TEST_DATA_DIR "/can_lenient/", "{test-can-lenient}", 3));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, configuration, sizeof(configuration)));
+    baudrate = 500000;
+    memcpy(configuration + 9, &baudrate, sizeof(baudrate));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 2, configuration, sizeof(configuration)));
+    TEST_ASSERT_EQUAL_INT(2, importer.warnings);          /* the broken rule, and the operation answered */
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, operation, size));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_run(&importer, 0.1));
+    TEST_ASSERT_EQUAL_INT(0, importer.errors);
+    TEST_ASSERT_EQUAL_INT(1, importer_count(&importer, 2, FMI3_LS_BUS_OP_FORMAT_ERROR));
+    TEST_ASSERT_EQUAL_INT(1, importer_count(&importer, 1, FMI3_LS_BUS_CAN_OP_CAN_TRANSMIT));   /* at 250 kbit/s */
+    importer_stop(&importer);
+    return 0;
+}
+
+
 /* A configured baud rate replaces the default one. */
 int test_can_configured_baudrate(void) {
     importer_t importer;

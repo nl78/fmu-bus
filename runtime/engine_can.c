@@ -427,10 +427,9 @@ static engine_status_t receive_configuration(bus_t *bus, can_t *can, size_t node
         rate = (type == FMI3_LS_BUS_CAN_CONFIG_PARAM_TYPE_CAN_BAUDRATE) ? RATE_NOMINAL :
                (type == FMI3_LS_BUS_CAN_CONFIG_PARAM_TYPE_CANFD_BAUDRATE) ? RATE_FD : RATE_XL;
         if (can->configured[rate] && can->configured[rate] != baudrate) {
-            LOGGER_ERROR("t=%.9g s: '%s' configures %s = %u bit/s, incompatible with the %u bit/s configured before.",
-                         bus_time(bus), bus_node_name(bus, node), rate_names[rate], (unsigned)baudrate,
-                         (unsigned)can->configured[rate]);
-            return ENGINE_ERROR;
+            return bus_rule_broken(bus, "t=%.9g s: '%s' configures %s = %u bit/s, incompatible with the %u bit/s "
+                                   "configured before.", bus_time(bus), bus_node_name(bus, node), rate_names[rate],
+                                   (unsigned)baudrate, (unsigned)can->configured[rate]);
         }
         can->configured[rate] = baudrate;
         can->rates[rate] = baudrate;

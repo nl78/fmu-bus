@@ -4,7 +4,8 @@
 
 Each node sends its `FLEXRAY_CONFIG` before its `Start Communication` or its first `Transmit`; the configurations must
 be identical but for the Coldstart Node. A node that is not configured yet does not block the others (it may not be
-connected). Otherwise the simulation stops (`fmi3Error`): different configurations, a `Transmit` or a
+connected). Otherwise the simulation stops (`fmi3Error`; a warning and a `Format Error`
+with [`STRICT`](../description.md#parameters) `false`): different configurations, a `Transmit` or a
 `Start Communication` before the configuration of the node, a `Transmit` before the start of the communication.
 
 The first `Start Communication` gives the start of the first cycle and goes to every other node; a later one is

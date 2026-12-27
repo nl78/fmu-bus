@@ -339,7 +339,7 @@ static engine_status_t multidrop_transmit(bus_t *bus, eth_t *eth, size_t node, e
         return send_bus_error(bus, node, FMI3_LS_BUS_ETHERNET_BUS_ERROR_CODE_MEDIUM_BUSY, true) ? ENGINE_ERROR
                                                                                                  : ENGINE_OK;
     }
-    if (now < eth->idle - SCHEDULER_TOLERANCE)       /* inter-frame gap */
+    if (now < eth->idle - scheduler_tolerance(now))  /* inter-frame gap */
         return send_bus_error(bus, node, FMI3_LS_BUS_ETHERNET_BUS_ERROR_CODE_MEDIUM_BUSY, true) ? ENGINE_ERROR
                                                                                                  : ENGINE_OK;
 
@@ -359,7 +359,6 @@ static engine_status_t multidrop_transmit(bus_t *bus, eth_t *eth, size_t node, e
 
 static engine_status_t receive_transmit(bus_t *bus, eth_t *eth, size_t node, const unsigned char *operation,
                                         size_t size) {
-    const logger_t *logger = bus_logger(bus);
     fmi3LsBusEthernetOperationTransmit op;
     eth_frame_t frame;
     engine_status_t status;
@@ -372,9 +371,8 @@ static engine_status_t receive_transmit(bus_t *bus, eth_t *eth, size_t node, con
         (is_continuation(op.startDelimiter) ? op.fragmentCounter > 3 : op.fragmentCounter != 0))
         return ENGINE_FORMAT_ERROR;
     if (!eth->nodes[node].configured) {
-        LOGGER_ERROR("t=%.9g s: '%s' transmits before sending its Configuration.", bus_time(bus),
-                     bus_node_name(bus, node));
-        return ENGINE_ERROR;
+        return bus_rule_broken(bus, "t=%.9g s: '%s' transmits before sending its Configuration.", bus_time(bus),
+                               bus_node_name(bus, node));
     }
 
     read_error_input(bus, eth);
@@ -407,7 +405,6 @@ static engine_status_t receive_transmit(bus_t *bus, eth_t *eth, size_t node, con
 /* Configuration of a node: its list of supported PHYs must hold the one of the segment. */
 static engine_status_t receive_configuration(bus_t *bus, eth_t *eth, size_t node, const unsigned char *operation,
                                              size_t size) {
-    const logger_t *logger = bus_logger(bus);
     const size_t fixed = sizeof(fmi3LsBusOperationHeader) + 1 + 1 + sizeof(fmi3LsBusEthernetPhyTypeLength);
     fmi3LsBusEthernetPhyTypeLength length;
     const char *phys;
@@ -427,9 +424,8 @@ static engine_status_t receive_configuration(bus_t *bus, eth_t *eth, size_t node
             supported = true;
     }
     if (!supported) {
-        LOGGER_ERROR("t=%.9g s: '%s' does not support the PHY %s of the segment (it uses %s).", bus_time(bus),
-                     bus_node_name(bus, node), eth->phy, phys);
-        return ENGINE_ERROR;
+        return bus_rule_broken(bus, "t=%.9g s: '%s' does not support the PHY %s of the segment (it uses %s).",
+                               bus_time(bus), bus_node_name(bus, node), eth->phy, phys);
     }
     eth->nodes[node].configured = true;
     return ENGINE_OK;

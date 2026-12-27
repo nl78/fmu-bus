@@ -79,15 +79,39 @@ at the end of a transmission. When the importer activates a `Tx_Clock`, `Tx_Data
 time. The operations of an `Rx_Data` are handled when it is set while its `Rx_Clock` is active, before any output is
 read.
 
-Two times closer than 10⁻¹⁰ s are the same time instant.
+Two times closer than 10⁻¹⁰ s, or than 10⁻¹⁵ of the time above 10⁵ s, are the same time instant.
+
+## States
+
+The FMU follows the state machine of FMI 3.0 (§2.3, §4.2): a function called in a state where it is not allowed
+answers `fmi3Error` with a message, and a function that answers `fmi3Error` moves the FMU to *Terminated*, where only
+`fmi3Reset`, `fmi3FreeInstance`, `fmi3SetDebugLogging` and the getters remain allowed.
+
+| Function | Allowed in |
+|---|---|
+| `fmi3EnterInitializationMode` | Instantiated |
+| `fmi3ExitInitializationMode` | Initialization Mode (to the Event Mode) |
+| `fmi3EnterStepMode`, `fmi3UpdateDiscreteStates`, `fmi3SetClock`, `fmi3GetClock` | Event Mode |
+| `fmi3EnterEventMode`, `fmi3DoStep` (step size > 0) | Step Mode |
+| `fmi3GetIntervalDecimal` | Initialization Mode, Event Mode |
+| `fmi3Terminate` | Event Mode, Step Mode |
+| `fmi3SetInt32` (`ErrorInjection`) | Instantiated, Initialization Mode, Event Mode |
+| `fmi3SetBinary` (`Rx_Data`) | Initialization Mode, Event Mode while its `Rx_Clock` is active |
+| `fmi3GetBinary` (`Rx_Data`, `Tx_Data`) | Initialization Mode, Event Mode while its clock is active |
+| other getters | every state |
+
+The importer activates the `Rx_Clock` before it sets the `Rx_Data` (FMI 3.0 §2.2.8.3: a clocked variable is set and
+read while its clock is active).
 
 ## Errors of the simulation
 
 `fmi3Error` stops the simulation, with a message in the category `logStatusError`, when:
 
 - the operations due for a node exceed the `maxSize` of its `Tx_Data`, or an `Rx_Data` exceeds its `maxSize`;
-- the Network FMUs break a rule of the bus that the simulation cannot go on with (incompatible bit rates, missing
-  configuration...), as described with each bus.
+- a function is called in a state where it is not allowed (above);
+- the Network FMUs break a rule of the bus (incompatible bit rates, missing configuration...), as described with each
+  bus, unless the parameter `STRICT` of the description is `false`: the rule broken is then a warning, and the
+  operation is answered with a `Format Error`.
 
 A malformed operation (unknown op code, wrong length, invalid argument) is not an error of the simulation: the FMU
 answers its sender with a `Format Error` that holds the bytes of the operation.

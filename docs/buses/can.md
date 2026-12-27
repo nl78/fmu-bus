@@ -55,7 +55,7 @@ The frame in error is lost: no delivery, no `Confirm`. The Network FMU retransmi
 
 - `Configuration` sets `CAN_BAUDRATE`, `CAN_FD_BAUDRATE`, `CAN_XL_BAUDRATE` (in place of the defaults of the
   description) and the arbitration lost behavior of the node. Two nodes that configure different bit rates stop the
-  simulation (`fmi3Error`).
+  simulation (`fmi3Error`; a warning and a `Format Error` with [`STRICT`](../description.md#parameters) `false`).
 - `Status` gives the state of the node (`ERROR_ACTIVE` until it says otherwise). A `BUS_OFF` node takes no more part
   in the bus: its waiting frames are dropped (but the one on the wire), a `Transmit` it sends is ignored with a
   warning, and it receives no more frames nor Bus Errors.

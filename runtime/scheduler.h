@@ -11,8 +11,16 @@
  * Entries of the same time keep their order of insertion.
  */
 
-/* Two times closer than this are the same time instant. */
-#define SCHEDULER_TOLERANCE     1e-10
+/* Two times closer than the tolerance are the same time instant: 1e-10 s, or 1e-15 of the time when it is larger
+   (above 1e5 s), so that the tolerance stays above the resolution of a double (2.2e-16 of the time). */
+#define SCHEDULER_TOLERANCE_ABSOLUTE    1e-10
+#define SCHEDULER_TOLERANCE_RELATIVE    1e-15
+
+static inline double scheduler_tolerance(double time) {
+    const double relative = ((time < 0.0) ? -time : time) * SCHEDULER_TOLERANCE_RELATIVE;
+
+    return (relative > SCHEDULER_TOLERANCE_ABSOLUTE) ? relative : SCHEDULER_TOLERANCE_ABSOLUTE;
+}
 
 typedef struct {
     double              time;
@@ -41,7 +49,7 @@ typedef struct {
 } timer_queue_t;
 
 static inline bool scheduler_is_due(double time, double now) {
-    return time <= now + SCHEDULER_TOLERANCE;
+    return time <= now + scheduler_tolerance(now);
 }
 
 extern int delivery_queue_push(delivery_queue_t *queue, double time, unsigned long long seq,

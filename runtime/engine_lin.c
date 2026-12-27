@@ -291,8 +291,8 @@ static engine_status_t receive_transmit(bus_t *bus, lin_t *lin, size_t node, con
          op.checksumType != FMI3_LS_BUS_LIN_CHECKSUM_TYPE_ENHANCED_CHECKSUM))
         return ENGINE_FORMAT_ERROR;
     if (lin->types[node] == 0) {
-        LOGGER_ERROR("t=%.9g s: '%s' transmits before configuring its NODE_TYPE.", now, bus_node_name(bus, node));
-        return ENGINE_ERROR;
+        return bus_rule_broken(bus, "t=%.9g s: '%s' transmits before configuring its NODE_TYPE.", now,
+                               bus_node_name(bus, node));
     }
 
     switch (op.framePart) {
@@ -300,9 +300,8 @@ static engine_status_t receive_transmit(bus_t *bus, lin_t *lin, size_t node, con
         if (op.dataLength != 0)
             return ENGINE_FORMAT_ERROR;
         if (lin->types[node] != FMI3_LS_BUS_LIN_NODE_TYPE_LIN_COMMANDER) {
-            LOGGER_ERROR("t=%.9g s: '%s' transmits a Header, but it is not the LIN_COMMANDER.", now,
-                         bus_node_name(bus, node));
-            return ENGINE_ERROR;
+            return bus_rule_broken(bus, "t=%.9g s: '%s' transmits a Header, but it is not the LIN_COMMANDER.", now,
+                                   bus_node_name(bus, node));
         }
         lin->waiting = false;
         bus_cancel_timer(bus, TIMER_NO_RESPONSE);
@@ -350,7 +349,6 @@ static engine_status_t receive_transmit(bus_t *bus, lin_t *lin, size_t node, con
 
 static engine_status_t receive_configuration(bus_t *bus, lin_t *lin, size_t node, const unsigned char *operation,
                                              size_t size) {
-    const logger_t *logger = bus_logger(bus);
     const size_t header = sizeof(fmi3LsBusOperationHeader);
 
     if (size < header + 1)
@@ -365,10 +363,9 @@ static engine_status_t receive_configuration(bus_t *bus, lin_t *lin, size_t node
         if (baudrate == 0)
             return ENGINE_FORMAT_ERROR;
         if (lin->configured && lin->configured != baudrate) {
-            LOGGER_ERROR("t=%.9g s: '%s' configures BAUDRATE = %u bit/s, incompatible with the %u bit/s configured "
-                         "before.", bus_time(bus), bus_node_name(bus, node), (unsigned)baudrate,
-                         (unsigned)lin->configured);
-            return ENGINE_ERROR;
+            return bus_rule_broken(bus, "t=%.9g s: '%s' configures BAUDRATE = %u bit/s, incompatible with the %u "
+                                   "bit/s configured before.", bus_time(bus), bus_node_name(bus, node),
+                                   (unsigned)baudrate, (unsigned)lin->configured);
         }
         lin->configured = baudrate;
         lin->rate = baudrate;
@@ -383,9 +380,8 @@ static engine_status_t receive_configuration(bus_t *bus, lin_t *lin, size_t node
         if (type == FMI3_LS_BUS_LIN_NODE_TYPE_LIN_COMMANDER) {
             for (size_t i = 0; i < bus_nb_nodes(bus); i += 1) {
                 if (i != node && lin->types[i] == FMI3_LS_BUS_LIN_NODE_TYPE_LIN_COMMANDER) {
-                    LOGGER_ERROR("t=%.9g s: '%s' and '%s' are both LIN_COMMANDER.", bus_time(bus),
-                                 bus_node_name(bus, i), bus_node_name(bus, node));
-                    return ENGINE_ERROR;
+                    return bus_rule_broken(bus, "t=%.9g s: '%s' and '%s' are both LIN_COMMANDER.", bus_time(bus),
+                                           bus_node_name(bus, i), bus_node_name(bus, node));
                 }
             }
         }

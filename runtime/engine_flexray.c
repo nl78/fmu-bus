@@ -234,7 +234,7 @@ static engine_status_t plan(bus_t *bus, fr_t *fr, long long iteration, unsigned 
             k += 1;                                     /* slots already passed */
         if (k >= nb)
             break;
-        if (t + fr->minislot > segment_end + SCHEDULER_TOLERANCE)
+        if (t + fr->minislot > segment_end + scheduler_tolerance(segment_end))
             break;                                      /* no minislot left */
         if (sorted[k]->slot != slot) {
             t += fr->minislot;
@@ -253,7 +253,8 @@ static engine_status_t plan(bus_t *bus, fr_t *fr, long long iteration, unsigned 
             t = sorted[first]->slot_end;
             continue;
         }
-        if (t + needed * fr->minislot > segment_end + SCHEDULER_TOLERANCE || t + fr->ap_dynamic < now - SCHEDULER_TOLERANCE) {
+        if (t + needed * fr->minislot > segment_end + scheduler_tolerance(segment_end) ||
+            t + fr->ap_dynamic < now - scheduler_tolerance(now)) {
             t += fr->minislot;                          /* not in this cycle */
             continue;
         }
@@ -421,13 +422,9 @@ static bool is_boolean(fmi3LsBusBoolean value) {
 
 
 static engine_status_t check_ready(bus_t *bus, fr_t *fr, size_t node, const char *what) {
-    const logger_t *logger = bus_logger(bus);
-
-    if (!fr->nodes_configured[node]) {
-        LOGGER_ERROR("t=%.9g s: '%s' sends %s before its FLEXRAY_CONFIG.", bus_time(bus), bus_node_name(bus, node),
-                     what);
-        return ENGINE_ERROR;
-    }
+    if (!fr->nodes_configured[node])
+        return bus_rule_broken(bus, "t=%.9g s: '%s' sends %s before its FLEXRAY_CONFIG.", bus_time(bus),
+                               bus_node_name(bus, node), what);
     return ENGINE_OK;
 }
 
@@ -462,11 +459,11 @@ static int withdraw(bus_t *bus, fr_t *fr, size_t node, fmi3LsBusFlexRayCycleId c
 
 static engine_status_t receive_transmit(bus_t *bus, fr_t *fr, size_t node, const unsigned char *operation,
                                         size_t size) {
-    const logger_t *logger = bus_logger(bus);
     const double now = bus_time(bus);
     fmi3LsBusFlexRayOperationTransmit op;
     const unsigned nb_static = fr->config.numberOfStaticSlots;
     fr_entry_t entry;
+    engine_status_t status;
 
     if (size < sizeof(op))
         return ENGINE_FORMAT_ERROR;
@@ -475,12 +472,12 @@ static engine_status_t receive_transmit(bus_t *bus, fr_t *fr, size_t node, const
         !is_boolean(op.syncFrameIndicator) || !is_boolean(op.nullFrameIndicator) ||
         !is_boolean(op.payloadPreambleIndicator))
         return ENGINE_FORMAT_ERROR;
-    if (check_ready(bus, fr, node, "a Transmit") != ENGINE_OK)
-        return ENGINE_ERROR;
-    if (!fr->started) {
-        LOGGER_ERROR("t=%.9g s: '%s' transmits before the Start Communication.", now, bus_node_name(bus, node));
-        return ENGINE_ERROR;
-    }
+    status = check_ready(bus, fr, node, "a Transmit");
+    if (status != ENGINE_OK)
+        return status;
+    if (!fr->started)
+        return bus_rule_broken(bus, "t=%.9g s: '%s' transmits before the Start Communication.", now,
+                               bus_node_name(bus, node));
     if (op.cycleId >= fr->nb_cycles || op.slotId == 0 || op.slotId > nb_static + fr->config.numberOfMinislots ||
         (op.slotId <= nb_static && op.dataLength > fr->config.staticPayloadLength) ||
         (op.slotId > nb_static && (op.dataLength > fr->config.maximumDynamicPayloadLength ||
@@ -571,7 +568,6 @@ static engine_status_t receive_cancel(bus_t *bus, fr_t *fr, size_t node, const u
 
 static engine_status_t receive_configuration(bus_t *bus, fr_t *fr, size_t node, const unsigned char *operation,
                                              size_t size) {
-    const logger_t *logger = bus_logger(bus);
     fmi3LsBusFlexRayOperationConfiguration op;
     fmi3LsBusFlexRayConfigurationFlexRayConfig config, reference;
     const double mt_ns = 1e-9;
@@ -590,12 +586,18 @@ static engine_status_t receive_configuration(bus_t *bus, fr_t *fr, size_t node, 
 
     reference = config;
     reference.coldstartNode = fr->config.coldstartNode;
-    if (fr->configured && memcmp(&reference, &fr->config, sizeof(reference)) != 0) {
-        LOGGER_ERROR("t=%.9g s: the FLEXRAY_CONFIG of '%s' differs from the one of the cluster.", bus_time(bus),
-                     bus_node_name(bus, node));
-        return ENGINE_ERROR;
-    }
+    if (fr->configured && memcmp(&reference, &fr->config, sizeof(reference)) != 0)
+        return bus_rule_broken(bus, "t=%.9g s: the FLEXRAY_CONFIG of '%s' differs from the one of the cluster.",
+                               bus_time(bus), bus_node_name(bus, node));
     if (!fr->configured) {
+        const double cycle = config.macroticksPerCycle * (double)config.macrotickDuration * mt_ns;
+        const double segments = (config.staticSlotLength * (double)config.numberOfStaticSlots +
+                                 config.minislotLength * (double)config.numberOfMinislots) *
+                                (double)config.macrotickDuration * mt_ns;
+
+        if (segments > cycle + scheduler_tolerance(cycle))
+            return bus_rule_broken(bus, "t=%.9g s: the static and dynamic segments of the FLEXRAY_CONFIG of '%s' do "
+                                   "not fit in a cycle.", bus_time(bus), bus_node_name(bus, node));
         fr->config = config;
         fr->configured = true;
         fr->cycle = config.macroticksPerCycle * (double)config.macrotickDuration * mt_ns;
@@ -608,11 +610,6 @@ static engine_status_t receive_configuration(bus_t *bus, fr_t *fr, size_t node, 
         fr->dynamic_offset = fr->static_slot * config.numberOfStaticSlots;
         fr->dynamic_length = fr->minislot * config.numberOfMinislots;
         fr->idle = config.dynamicSlotIdleTime * (double)config.macrotickDuration * mt_ns;
-        if (fr->dynamic_offset + fr->dynamic_length > fr->cycle + SCHEDULER_TOLERANCE) {
-            LOGGER_ERROR("The static and dynamic segments of the FLEXRAY_CONFIG of '%s' do not fit in a cycle.",
-                         bus_node_name(bus, node));
-            return ENGINE_ERROR;
-        }
     }
     fr->nodes_configured[node] = true;
     return ENGINE_OK;
@@ -623,12 +620,14 @@ static engine_status_t receive_start(bus_t *bus, fr_t *fr, size_t node, const un
                                      size_t size) {
     const logger_t *logger = bus_logger(bus);
     fmi3LsBusFlexRayOperationStartCommunication op;
+    engine_status_t status;
 
     if (size != sizeof(op))
         return ENGINE_FORMAT_ERROR;
     memcpy(&op, operation, sizeof(op));
-    if (check_ready(bus, fr, node, "a Start Communication") != ENGINE_OK)
-        return ENGINE_ERROR;
+    status = check_ready(bus, fr, node, "a Start Communication");
+    if (status != ENGINE_OK)
+        return status;
     if (fr->started) {
         LOGGER_WARNING("t=%.9g s: '%s' sends a Start Communication, but the communication started: ignored.",
                        bus_time(bus), bus_node_name(bus, node));

@@ -4,7 +4,7 @@
 
 Each node sends its `NODE_TYPE` (`Configuration`) before its first `Transmit`; one node at most is the
 `LIN_COMMANDER`. A `Transmit` before the `NODE_TYPE` of its node, a second commander, or a Header from a node that is not
-the commander stops the simulation (`fmi3Error`).
+the commander stops the simulation (`fmi3Error`; a warning and a `Format Error` with [`STRICT`](../description.md#parameters) `false`).
 
 ## Header and Response
 
@@ -46,5 +46,5 @@ The Bus Error comes at the end of the last part.
 
 ## Configuration
 
-Two nodes that configure different bit rates stop the simulation. `Configuration` is not forwarded; `Wakeup` goes to
+Two nodes that configure different bit rates stop the simulation (unless `STRICT` is `false`). `Configuration` is not forwarded; `Wakeup` goes to
 every other node.

@@ -120,7 +120,7 @@ def test_parameter_values():
     state = FormState()
     state.set_parameter("CAN_BAUDRATE", "250000")
     assert parameter_values(state) == [("CAN_BAUDRATE", "250000", False), ("CAN_FD_BAUDRATE", "2000000", True),
-                                       ("CAN_XL_BAUDRATE", "10000000", True)]
+                                       ("CAN_XL_BAUDRATE", "10000000", True), ("STRICT", "true", True)]
     assert parameter_values(FormState(bus="IDEAL", network="LIN")) == []
     assert parameter_values(FormState(bus="FLEXRAY"))[2] == ("FLEXRAY_DELIVERY_ON_BOUNDARY", "true", True)
 

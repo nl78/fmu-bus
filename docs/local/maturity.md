@@ -180,6 +180,10 @@ Commit: `Runtime: robustness of the FMI entry points, Windows UTF-8 paths and ed
 
 ### Step 3 — FMI 3.0 state machine (R4, S3), relative tolerance (R7), parameter STRICT (R16)
 
+**Done.** The allowed calls come from the lists of FMI 3.0.2 (§2.3, §4.2); a function answering `fmi3Error` moves
+the FMU to Terminated (§2.3.1). Two native tests read `Tx_Data` or called `fmi3GetIntervalDecimal` where FMI 3.0 does
+not allow it: corrected. `demo/compare.py` gives the same results as before (toolbox container, fmi-ls-bus-examples).
+
 - Table of the allowed functions per mode in `fmi3.c`; `fmi3Error` with a message (D2).
 - Relative tolerance of the scheduler (D3), tested at large times.
 - Parameter `STRICT` of every engine (D6): lenient mode answers a broken rule with a warning and a Format Error.
