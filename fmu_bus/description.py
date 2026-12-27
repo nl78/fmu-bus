@@ -1,5 +1,6 @@
 """JSON description of the network, checked against the schema and the rules of the bus type."""
 
+import functools
 import json
 import re
 from dataclasses import dataclass
@@ -44,7 +45,9 @@ class Description:
         }, sort_keys=True)
 
 
+@functools.cache
 def load_schema() -> dict:
+    """The JSON schema of the description (read once: not to be modified)."""
     return json.loads(resources.files(__package__).joinpath("schema/description.schema.json").read_text("utf-8"))
 
 

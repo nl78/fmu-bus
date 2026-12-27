@@ -1,5 +1,7 @@
 """Generation of the Bus Simulation FMU from its description."""
 
+import os
+import tempfile
 import uuid
 import zipfile
 from dataclasses import dataclass
@@ -254,26 +256,69 @@ def runtime_binaries(directory: Path | None = None) -> dict:
     return binaries
 
 
+def generation_date() -> datetime:
+    """The date of the generation: SOURCE_DATE_EPOCH (reproducible builds) when it is set, else now."""
+    epoch = os.environ.get("SOURCE_DATE_EPOCH")
+    if epoch:
+        try:
+            return datetime.fromtimestamp(int(epoch), timezone.utc)
+        except (ValueError, OverflowError, OSError) as error:
+            raise GeneratorError(f"SOURCE_DATE_EPOCH: '{epoch}' is not a number of seconds.") from error
+    return datetime.now(timezone.utc)
+
+
+def select_binaries(binaries: dict, platforms: list | None) -> dict:
+    """The binaries of the platforms asked for (all of them when platforms is None)."""
+    if platforms is None:
+        return binaries
+    missing = sorted(set(platforms) - set(binaries))
+    if missing:
+        available = ", ".join(binaries) or "none"
+        raise GeneratorError(f"no runtime for the platform(s) {', '.join(missing)} in the package "
+                             f"(available: {available}).")
+    return {platform: library for platform, library in binaries.items() if platform in platforms}
+
+
 def generate(description: Description, output: Path, binaries_directory: Path | None = None,
-             date: datetime | None = None) -> Path:
-    binaries = runtime_binaries(binaries_directory)
+             date: datetime | None = None, platforms: list | None = None) -> Path:
+    """Write the FMU. It is written to a temporary file next to output, then renamed: a failure leaves no partial FMU.
+    With the same date (SOURCE_DATE_EPOCH), the same description gives the same bytes."""
+    binaries = select_binaries(runtime_binaries(binaries_directory), platforms)
     if not binaries:
         raise GeneratorError("no runtime library in the package: build it, then run 'cmake --install <build dir>'.")
 
     token = instantiation_token(description)
-    date = date or datetime.now(timezone.utc)
+    date = date or generation_date()
+    stamp = (max(date.year, 1980), date.month, date.day, date.hour, date.minute, date.second)   # zip dates from 1980
     output = Path(output)
-    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as fmu:
-        fmu.writestr("modelDescription.xml", model_description(description, token, date))
-        fmu.writestr("terminalsAndIcons/terminalsAndIcons.xml", terminals_and_icons(description))
-        # Icon of the FMU (FMI 3.0 §2.4.10).
-        fmu.writestr("terminalsAndIcons/icon.png",
-                     resources.files(__package__).joinpath("icons").joinpath("icon.png").read_bytes())
-        fmu.writestr(MANIFEST_PATH, manifest())
-        fmu.writestr(f"resources/{CONFIG_FILENAME}", runtime_configuration(description, token))
-        for license_file in sorted(resources.files(__package__).joinpath("licenses").iterdir(), key=str):
-            fmu.writestr(f"{LICENSES_PATH}/{license_file.name}", license_file.read_bytes())
-        for platform, library in binaries.items():
-            extension = LIBRARY_EXTENSIONS[platform.rsplit("-", 1)[-1]]
-            fmu.write(library, f"binaries/{platform}/{description.name}{extension}")
+
+    def add(fmu: zipfile.ZipFile, name: str, data: bytes, mode: int = 0o644):
+        info = zipfile.ZipInfo(name, date_time=stamp)
+        info.compress_type = zipfile.ZIP_DEFLATED
+        info.external_attr = mode << 16
+        fmu.writestr(info, data)
+
+    descriptor, temporary = tempfile.mkstemp(prefix=f".{output.name}.", suffix=".tmp", dir=output.parent)
+    os.close(descriptor)
+    try:
+        with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as fmu:
+            add(fmu, "modelDescription.xml", model_description(description, token, date))
+            add(fmu, "terminalsAndIcons/terminalsAndIcons.xml", terminals_and_icons(description))
+            # Icon of the FMU (FMI 3.0 §2.4.10).
+            add(fmu, "terminalsAndIcons/icon.png",
+                resources.files(__package__).joinpath("icons").joinpath("icon.png").read_bytes())
+            add(fmu, MANIFEST_PATH, manifest())
+            add(fmu, f"resources/{CONFIG_FILENAME}", runtime_configuration(description, token))
+            for license_file in sorted(resources.files(__package__).joinpath("licenses").iterdir(), key=str):
+                add(fmu, f"{LICENSES_PATH}/{license_file.name}", license_file.read_bytes())
+            for platform, library in binaries.items():
+                extension = LIBRARY_EXTENSIONS[platform.rsplit("-", 1)[-1]]
+                add(fmu, f"binaries/{platform}/{description.name}{extension}", Path(library).read_bytes(), 0o755)
+        umask = os.umask(0)
+        os.umask(umask)
+        os.chmod(temporary, 0o666 & ~umask)         # as a file created by open(), not the 0600 of mkstemp
+        os.replace(temporary, output)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
     return output

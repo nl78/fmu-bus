@@ -211,6 +211,9 @@ Commit: `CI: validation of every bus type, container tests, GUI tests, coverage 
 
 ### Step 5 — Generator and packaging (R17-R20, F13)
 
+**Done.** R20: the schema is read once; the parameters have a single source, `buses.py` (the schema does not
+list them), whose defaults are checked against `docs/description.md` by a test.
+
 - Atomic write, `SOURCE_DATE_EPOCH`, overridable install directory, one source of truth for the parameters.
 - CLI (F13): `--check`, `--dump-config`, `--platform`.
 

@@ -169,3 +169,55 @@ def test_flexray_delivery_on_boundary(tmp_path, binaries):
     assert "DeliveryOnBoundary" in members
     assert "FLEXRAY_DELIVERY_ON_BOUNDARY 0" in config.splitlines()
     assert "10001 0" in config.splitlines()
+
+
+def test_reproducible(tmp_path, binaries, monkeypatch):
+    """With SOURCE_DATE_EPOCH, the same description gives the same bytes, dated by it."""
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1798761600")              # 2027-01-01T00:00:00Z
+    first = generate(description(), tmp_path / "first.fmu", binaries)
+    second = generate(description(), tmp_path / "second.fmu", binaries)
+    assert first.read_bytes() == second.read_bytes()
+    with zipfile.ZipFile(first) as fmu:
+        root = ET.fromstring(fmu.read("modelDescription.xml"))
+        assert root.get("generationDateAndTime") == "2027-01-01T00:00:00Z"
+        assert {info.date_time for info in fmu.infolist()} == {(2027, 1, 1, 0, 0, 0)}
+        assert fmu.getinfo("binaries/aarch64-darwin/Bus.dylib").external_attr >> 16 == 0o755
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "soon")
+    with pytest.raises(GeneratorError, match="SOURCE_DATE_EPOCH"):
+        generate(description(), tmp_path / "third.fmu", binaries)
+
+
+def test_atomic_write(tmp_path, binaries, monkeypatch):
+    """A failure while writing leaves the previous FMU, and no temporary file."""
+    output = tmp_path / "Bus.fmu"
+    output.write_bytes(b"previous")
+    from fmu_bus import generator
+
+    def fail(*args):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(generator, "runtime_configuration", fail)
+    with pytest.raises(RuntimeError, match="disk full"):
+        generate(description(), output, binaries)
+    assert output.read_bytes() == b"previous"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["Bus.fmu", "resources"]
+
+
+def test_permissions_of_the_fmu(tmp_path, binaries):
+    import os
+    umask = os.umask(0o022)
+    try:
+        fmu = generate(description(), tmp_path / "Bus.fmu", binaries)
+    finally:
+        os.umask(umask)
+    assert fmu.stat().st_mode & 0o777 == 0o644
+
+
+def test_platforms(tmp_path, binaries):
+    fmu = generate(description(), tmp_path / "Bus.fmu", binaries, platforms=["x86_64-windows"])
+    with zipfile.ZipFile(fmu) as archive:
+        assert [name for name in archive.namelist() if name.startswith("binaries/")] == \
+            ["binaries/x86_64-windows/Bus.dll"]
+    with pytest.raises(GeneratorError,
+                       match=r"x86_64-linux in the package \(available: aarch64-darwin, x86_64-windows\)"):
+        generate(description(), tmp_path / "Bus.fmu", binaries, platforms=["x86_64-linux"])
