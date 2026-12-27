@@ -63,6 +63,7 @@ extern int test_can_bus_busy(void);
 extern int test_can_arbitration_same_instant(void);
 extern int test_can_injected_error(void);
 extern int test_can_ack_error(void);
+extern int test_can_bus_off_before_arbitration(void);
 extern int test_can_incompatible_baudrates(void);
 extern int test_can_configured_baudrate(void);
 extern int test_can_wakeup_and_format_error(void);

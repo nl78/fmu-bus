@@ -42,6 +42,8 @@ def model_identifier(fmu: Path) -> str:
     ({"name": "CanBus"}, ["-o", "out.fmu"], "out.fmu", "CanBus"),
     ({}, [], "my-bus.fmu", "my_bus"),                               # no name: the file names the FMU
     ({}, ["-o", "2-can.fmu"], "2-can.fmu", "_2_can"),
+    ({"name": "CanBus", "parameters": {"CAN_BAUDRATE": 250000}}, [], "CanBus.fmu", "CanBus"),
+    ({"parameters": {"CAN_BAUDRATE": 250000}}, [], "my-bus.fmu", "my_bus"),
 ])
 def test_name_of_the_fmu(runtime, capsys, data, argv, fmu, name):
     path = runtime / "my-bus.json"

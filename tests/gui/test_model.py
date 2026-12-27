@@ -123,3 +123,9 @@ def test_parameter_values():
                                        ("CAN_XL_BAUDRATE", "10000000", True)]
     assert parameter_values(FormState(bus="IDEAL", network="LIN")) == []
     assert parameter_values(FormState(bus="FLEXRAY"))[2] == ("FLEXRAY_DELIVERY_ON_BOUNDARY", "true", True)
+
+
+def test_name_of_the_fmu_with_parameters():
+    state = FormState()
+    state.set_parameter("CAN_BAUDRATE", "250000")
+    assert validate(state, "FromFile")[0].name == "FromFile"

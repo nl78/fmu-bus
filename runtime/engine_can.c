@@ -475,6 +475,11 @@ static engine_status_t receive_status(bus_t *bus, can_t *can, size_t node, const
         const bool on_the_wire = can->transmitting && can->sender == node && bus_time(bus) > can->start;
         while (n->count > (on_the_wire ? 1u : 0u))
             drop_first(n);
+        if (can->transmitting && can->sender == node && !on_the_wire) {
+            /* Its frame won an arbitration that has not started yet: the arbitration is done again without it. */
+            bus_cancel_timer(bus, TIMER_END_OF_FRAME);
+            can->transmitting = false;
+        }
     }
     return schedule(bus, can);
 }
@@ -569,7 +574,7 @@ static engine_status_t can_timer(bus_t *bus, void *state, size_t node, int id) {
     can_t *can = state;
 
     (void)node;
-    if (id == TIMER_END_OF_FRAME && can->transmitting)
+    if (id == TIMER_END_OF_FRAME && can->transmitting && can->nodes[can->sender].count > 0)
         return end_of_frame(bus, can);
     return ENGINE_OK;
 }

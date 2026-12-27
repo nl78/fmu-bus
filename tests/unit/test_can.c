@@ -258,6 +258,41 @@ int test_can_ack_error(void) {
 }
 
 
+/* The winner of an arbitration that starts after the intermission goes BUS_OFF before it starts: the arbitration is
+   done again without its frame. */
+int test_can_bus_off_before_arbitration(void) {
+    importer_t importer;
+    unsigned char first[64], second[64], third[64];
+    const size_t size1 = cc_transmit(first, 0x100, payload, 1);
+    const size_t size2 = cc_transmit(second, 0x200, payload, 1);
+    const size_t size3 = cc_transmit(third, 0x300, payload, 1);
+    const unsigned char bus_off[] = { 0x41, 0, 0, 0, 9, 0, 0, 0, FMI3_LS_BUS_CAN_STATUS_PARAM_STATUS_KIND_BUS_OFF };
+    const double end = 0.1 + duration(0x100, payload, 1);
+    const unsigned char *received;
+    double time;
+
+    TEST_ASSERT_EQUAL_INT(0, importer_start(&importer, CAN_RESOURCES, CAN_TOKEN, 3));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_run(&importer, 0.1));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_stage(&importer, 0, first, size1));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_stage(&importer, 1, second, size2));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 2, third, size3));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_run(&importer, end));     /* Node2 won the next arbitration */
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 1, bus_off, sizeof(bus_off)));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_run(&importer, 0.2));
+
+    TEST_ASSERT_EQUAL_INT(0, importer.errors);
+    /* Node1 gets the frame of Node3 only, at the end of the arbitration done again; the frame of Node2 is lost */
+    TEST_ASSERT_EQUAL_INT(1, importer_count(&importer, 0, FMI3_LS_BUS_CAN_OP_CAN_TRANSMIT));
+    received = importer_find(&importer, 0, FMI3_LS_BUS_CAN_OP_CAN_TRANSMIT, 0, &time);
+    TEST_ASSERT_EQUAL_INT(0x300, id_of(received));
+    TEST_ASSERT(CLOSE(time, end + CAN_INTERMISSION_BITS * BIT + duration(0x300, payload, 1)));
+    TEST_ASSERT_EQUAL_INT(1, importer_count(&importer, 2, FMI3_LS_BUS_CAN_OP_CONFIRM));
+    TEST_ASSERT_EQUAL_INT(0, importer_count(&importer, 1, FMI3_LS_BUS_CAN_OP_CONFIRM));
+    importer_stop(&importer);
+    return 0;
+}
+
+
 /* Two nodes configure different baud rates: the simulation stops. */
 int test_can_incompatible_baudrates(void) {
     importer_t importer;

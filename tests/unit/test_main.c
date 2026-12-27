@@ -36,6 +36,7 @@ static const struct {
     { "can_arbitration_same_instant", test_can_arbitration_same_instant },
     { "can_injected_error", test_can_injected_error },
     { "can_ack_error", test_can_ack_error },
+    { "can_bus_off_before_arbitration", test_can_bus_off_before_arbitration },
     { "can_incompatible_baudrates", test_can_incompatible_baudrates },
     { "can_configured_baudrate", test_can_configured_baudrate },
     { "can_wakeup_and_format_error", test_can_wakeup_and_format_error },
