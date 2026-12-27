@@ -48,6 +48,7 @@ extern int test_config_read(void);
 extern int test_config_malformed(void);
 extern int test_config_utf8_path(void);
 extern int test_config_nul_character(void);
+extern int test_config_huge_count(void);
 extern int test_bus_instantiate(void);
 extern int test_bus_ideal_delivery(void);
 extern int test_bus_format_error(void);

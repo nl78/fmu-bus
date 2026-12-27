@@ -126,3 +126,23 @@ int test_config_nul_character(void) {
     TEST_ASSERT_EQUAL_INT(-1, config_read(&config, NULL, path));
     return 0;
 }
+
+
+/* A number of entries larger than the file can hold (found by the libFuzzer target fuzz_config): an error, before
+   any allocation of that size. */
+int test_config_huge_count(void) {
+    static const char *const contents[] = {
+        "# Version 1\n{t}\nIDEAL\n-1\n-1\n1\n99999999999999\n",                                   /* parameters */
+        "# Version 1\n{t}\nIDEAL\n-1\n-1\n1\n0\n99999999999999\n",                                /* constants */
+        "# Version 1\n{t}\nIDEAL\n-1\n-1\n1\n0\n0\n18446744073709551615\n0 1 2 3 -1 8 8 N\n",     /* Bus Terminals */
+    };
+    const char *path = TEST_BINARY_DIR "/huge_fmu_bus.txt";
+
+    for (size_t i = 0; i < sizeof(contents) / sizeof(contents[0]); i += 1) {
+        config_t config;
+
+        TEST_ASSERT_EQUAL_INT(0, write_file(path, contents[i]));
+        TEST_ASSERT_EQUAL_INT(-1, config_read(&config, NULL, path));
+    }
+    return 0;
+}

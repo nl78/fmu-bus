@@ -33,7 +33,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the
 
 - CAN: use after free when the winner of an arbitration that has not started yet goes `BUS_OFF`.
 - The name of the FMU was the name of the last parameter of the description.
-- Reading of `fmu_bus.txt`: a NUL character, the version line.
+- Reading of `fmu_bus.txt`: a NUL character, the version line, a number of entries larger than the file (allocated
+  before).
 - A NULL instance, and an instance whose `fmi3Reset` failed, answer `fmi3Error` without crashing.
 - Windows: resource paths with non-ASCII characters.
 - FlexRay: more than 64 frames in a slot; 64-bit ids.

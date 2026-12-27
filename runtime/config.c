@@ -35,6 +35,7 @@ typedef struct {
     char                *line;
     size_t              line_size;
     unsigned int        line_number;
+    size_t              file_size;      /* bytes: bounds the numbers of entries */
 } reader_t;
 
 
@@ -214,6 +215,13 @@ static int read_count(reader_t *reader, size_t *count, const char *what) {
         snprintf(message, sizeof(message), "expected the number of %s.", what);
         return reader_error(reader, message);
     }
+    /* Each entry takes a line of 2 bytes at least: a larger number is not allocated. */
+    if (*count > reader->file_size / 2) {
+        char message[160];
+        snprintf(message, sizeof(message), "%zu %s: more than the file can hold.", *count, what);
+        *count = 0;
+        return reader_error(reader, message);
+    }
     return 0;
 }
 
@@ -302,6 +310,11 @@ int config_read(config_t *config, const logger_t *logger, const char *path) {
         LOGGER_ERROR("Cannot open '%s'.", path);
         return -1;
     }
+    if (fseek(reader.fp, 0, SEEK_END) == 0) {
+        const long size = ftell(reader.fp);
+        reader.file_size = (size > 0) ? (size_t)size : 0;
+    }
+    rewind(reader.fp);
     reader.line_size = 256;
     reader.line = malloc(reader.line_size);
     if (!reader.line) {

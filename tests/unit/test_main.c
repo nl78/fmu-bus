@@ -21,6 +21,7 @@ static const struct {
     { "config_malformed",   test_config_malformed },
     { "config_utf8_path",   test_config_utf8_path },
     { "config_nul_character", test_config_nul_character },
+    { "config_huge_count",  test_config_huge_count },
     { "bus_instantiate",    test_bus_instantiate },
     { "bus_ideal_delivery", test_bus_ideal_delivery },
     { "bus_format_error",   test_bus_format_error },
