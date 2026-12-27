@@ -1,0 +1,22 @@
+VERSION ""
+
+NS_ :
+
+BS_:
+
+BU_: Engine Gearbox Dashboard_2
+
+BO_ 256 EngineData: 8 Engine
+ SG_ Speed : 0|16@1+ (1,0) [0|65535] "rpm" Dashboard_2
+
+BO_ 512 GearboxData: 2 Gearbox
+ SG_ Gear : 0|8@1+ (1,0) [0|8] "" Engine,Dashboard_2
+
+BA_DEF_ "Baudrate" INT 1 2000000;
+BA_DEF_ "BaudrateCANFD" INT 1 10000000;
+BA_DEF_ "BusType" STRING ;
+BA_DEF_DEF_ "Baudrate" 500000;
+BA_DEF_DEF_ "BaudrateCANFD" 2000000;
+BA_DEF_DEF_ "BusType" "CAN";
+BA_ "Baudrate" 250000;
+BA_ "BusType" "CAN FD";

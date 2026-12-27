@@ -79,6 +79,7 @@ nav:
     - Graphical interface: gui.md
     - Demo: demo.md
     - Description of the network: description.md
+    - Import of a database: import.md
     - FMI interface: fmi-interface.md
   - Buses:
     - CAN, CAN FD, CAN XL: buses/can.md

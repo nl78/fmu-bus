@@ -34,6 +34,9 @@ test-gui = [
 ]
 # Integration tests with the FMU Manipulation Toolbox (checker, container) and FMPy.
 integration = ["pytest", "packaging", "fmu-manipulation-toolbox>=2.1a1", "fmpy"]   # 2.1a1: checks of LS-BUS
+# Import of the network databases (fmu-bus-import, Import of the GUI): DBC (canmatrix), LDF (ldfparser), ARXML
+# (autosar-data); FIBEX is read with the standard library.
+import = ["canmatrix>=1.0", "ldfparser>=0.20", "autosar-data>=0.18"]
 # Quality tools: Python linting and typing, static analysis of the runtime (clang-tidy), coverage.
 lint = ["ruff", "mypy", "types-jsonschema", "clang-tidy", "gcovr", "pytest-cov"]
 # User documentation (mkdocs build).
@@ -41,6 +44,7 @@ docs = ["mkdocs>=1.6", "mkdocs-material>=9.5"]
 
 [project.scripts]
 fmu-bus = "fmu_bus.cli:main"
+fmu-bus-import = "fmu_bus.importer.cli:main"
 
 [project.gui-scripts]
 fmu-bus-gui = "fmu_bus.gui.app:main"
@@ -53,7 +57,7 @@ fmu-bus = "fmu_bus.gui.plugin"
 include = ["fmu_bus*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/generator", "tests/gui", "tests/integration", "tests/tools"]
+testpaths = ["tests/generator", "tests/importer", "tests/gui", "tests/integration", "tests/tools"]
 
 [tool.setuptools.package-data]
 # licenses/: copies of LICENSE.md, COPYING and of the licenses of the headers, embedded in the generated FMUs.
@@ -74,3 +78,9 @@ select = ["E", "W", "F", "B", "UP"]
 [tool.mypy]
 python_version = "3.10"
 files = ["fmu_bus"]
+
+# The libraries of the import have no types.
+[[tool.mypy.overrides]]
+module = ["canmatrix.*", "ldfparser.*", "autosar_data.*"]
+follow_imports = "skip"
+ignore_missing_imports = true

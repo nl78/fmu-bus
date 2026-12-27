@@ -237,6 +237,14 @@ Commit: `Conformance: LS-BUS versions in one place, validation of the modelDescr
 
 ### Step 7 — Import of network databases (F12)
 
+Decided at the start of the step (2026-12-27): command `fmu-bus-import` that writes a description (the CLI of
+`fmu-bus` unchanged); `--cluster` needed when the database has several clusters; Import in the GUI. Libraries, one
+per format: canmatrix (DBC), ldfparser (LDF), autosar-data (ARXML, every cluster), the standard library (FIBEX):
+canmatrix alone reads neither the LIN, FlexRay and Ethernet clusters of ARXML nor the FlexRay of FIBEX, and loses
+the nodes of a LDF that publish no frame.
+
+- 7a. **Done.** Package `fmu_bus/importer`, command `fmu-bus-import`, DBC.
+
 Extra `import` in `pyproject.toml`; the choice of the library of each format (cantools, canmatrix, ldfparser...)
 is proposed to the user at the start of its sub-step. One sub-step per format, in this order: DBC, LDF, FIBEX, ARXML: description (`nodes`, bit rates, parameters) generated from the database,
 CLI option and GUI import, tests with sample files, documentation page; one commit message per sub-step.

@@ -83,7 +83,7 @@ jobs:
     - name: Install the tools
       run: |
         python -m pip install --upgrade pip
-        pip install -e ".[lint,test]"
+        pip install -e ".[lint,test,import]"
     - name: ruff and mypy
       run: |
         ruff check fmu_bus tests tools demo examples
@@ -101,7 +101,7 @@ jobs:
         gcovr --root . --object-directory build-cov --filter runtime/ --print-summary \
               --html-details coverage/runtime.html
         cmake --install build-cov
-        pytest tests/generator tests/tools --cov=fmu_bus --cov-report=term --cov-report=html:coverage/python
+        pytest tests/generator tests/importer tests/tools --cov=fmu_bus --cov-report=term --cov-report=html:coverage/python
     - name: Archive the coverage reports
       uses: actions/upload-artifact@v7
       with:
@@ -136,7 +136,7 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install build
-        pip install -e ".[integration,test-gui]"
+        pip install -e ".[integration,test-gui,import]"
     # Qt without display (offscreen) still needs these libraries.
     - name: Libraries of Qt
       run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon0 libgl1
