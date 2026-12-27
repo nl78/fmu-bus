@@ -73,6 +73,17 @@ fmu-bus: invalid description 'bus.json':
 nodes/1: 'Node 2' is not valid under any of the given schemas
 ```
 
+## Import a network database
+
+```
+pip install 'fmu-bus[import]'
+fmu-bus-import vehicle.arxml --list                 # the clusters
+fmu-bus-import vehicle.arxml --cluster Powertrain   # writes Powertrain.json
+```
+
+See [Import of a database](import.md). Descriptions of every bus type are in `examples/descriptions/` of the
+repository.
+
 ## Graphical interface
 
 `fmu-bus-gui` edits the description, saves it and generates the FMU, with a schematic of the bus. It needs the extra
@@ -108,6 +119,8 @@ fmucontainer -container network.json -fmi 3
     them by their path, for instance `EthBus.Node1`.
 
 `fmutool -input bus.fmu -check` checks the generated FMU against FMI 3.0 and FMI-LS-BUS.
+
+To drive the FMU with your own importer, follow [Integrate the Bus Simulation](integration-guide.md).
 
 ## Try the demo
 

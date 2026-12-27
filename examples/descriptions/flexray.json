@@ -1,0 +1,7 @@
+{
+  "name": "Chassis",
+  "description": "FlexRay at 10 Mbit/s, frames delivered at the end of their slot",
+  "bus": "FLEXRAY",
+  "parameters": {"FLEXRAY_BAUDRATE": 10000000, "FLEXRAY_DELIVERY_ON_BOUNDARY": true},
+  "nodes": ["Brake", "Steering", "Suspension"]
+}

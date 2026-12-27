@@ -1,0 +1,7 @@
+{
+  "name": "Backbone",
+  "description": "1000BASE-T1 point-to-point link, full duplex",
+  "bus": "ETHERNET",
+  "parameters": {"ETHERNET_PHY": "1000BASE-T1"},
+  "nodes": ["Gateway", "HeadUnit"]
+}

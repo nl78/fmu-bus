@@ -1,6 +1,6 @@
 # Plan: review and maturity of `fmu-bus`
 
-**Created**: 27 December 2026 — **Status**: proposed, every decision taken (D1-D9) — **Repository**: `github.com/nl78/fmu-bus`
+**Created**: 27 December 2026 — **Status**: done (steps 1-10), on the branch `maturity` — **Repository**: `github.com/nl78/fmu-bus`
 
 ## Context
 
@@ -279,6 +279,9 @@ Commit: `License: GPL-3.0 with an exception for the runtime embedded in the gene
 Commit: `Documentation: architecture and sequence diagrams, developer guide, Python API, changelog`
 
 ### Step 10 — User documentation (D-doc4, D-doc5, D-doc7, D-doc8)
+
+**Done.** The validation results stay in `docs/demo.md` (`demo/compare.py`), referenced by the page Conformance
+rather than copied.
 
 - `examples/` (one description per bus, FMPy importer script) and the tutorial "Integrate the Bus Simulation".
 - Pages "Limitations and assumptions", "Conformance", "Validation" (results of `demo/compare.py`), FAQ.

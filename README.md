@@ -70,6 +70,15 @@ fmu-bus description.json -o Bus.fmu
 }
 ```
 
+A network database (DBC, LDF, ARXML, FIBEX) gives the description of one of its clusters:
+
+```
+pip install 'fmu-bus[import]'
+fmu-bus-import vehicle.arxml --cluster Powertrain -o powertrain.json
+```
+
+More descriptions are in `examples/descriptions/`, and `examples/fmpy_master.py` drives a generated FMU with FMPy.
+
 The graphical interface edits the description, saves it and generates the FMU, with a schematic of the bus:
 
 ```

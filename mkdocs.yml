@@ -89,11 +89,15 @@ nav:
   - Home: index.md
   - Usage:
     - Getting started: getting-started.md
+    - Integrate the Bus Simulation: integration-guide.md
     - Graphical interface: gui.md
     - Demo: demo.md
     - Description of the network: description.md
     - Import of a database: import.md
     - FMI interface: fmi-interface.md
+    - Conformance: conformance.md
+    - Limitations: limitations.md
+    - FAQ: faq.md
   - Buses:
     - CAN, CAN FD, CAN XL: buses/can.md
     - LIN: buses/lin.md
