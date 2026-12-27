@@ -26,6 +26,7 @@ class Node:
 
 @dataclass(frozen=True)
 class Description:
+    """A description checked, with its defaults applied: what the generator writes in the FMU."""
     name: str
     description: str
     bus: BusType
@@ -136,6 +137,7 @@ def parse(data, default_name: str | None = None) -> Description:
 
 
 def load(path: Path, default_name: str | None = None) -> Description:
+    """Read a JSON description from a file, and check it (see `parse()`)."""
     try:
         data = json.loads(Path(path).read_text("utf-8"))
     except OSError as error:

@@ -16,10 +16,10 @@
 
 ## Engines
 
-An engine implements `engine_t` (`runtime/engine.h`): `create`, `destroy`, `receive` (an operation received from a Bus
-Terminal) and `timer` (a timer it set is due). It answers with `bus_deliver()` (an operation for the `Tx_Data` of a Bus
-Terminal at a given time) and `bus_timer()` (wake up at a given time, through the `Tx_Clock` of a Bus Terminal).
-Returning `ENGINE_FORMAT_ERROR` answers the sender with a Format Error, `ENGINE_ERROR` stops the simulation.
+How the runtime works, its sequences of calls and the diagrams of the buses: [Architecture](architecture.md). The
+interface of the engines, the invariants of the scheduler and how to add an engine: [Engines](engines.md). The
+generator from Python: [Python API](api.md). The conventions of the contributions are in `CONTRIBUTING.md`, the
+changes in `CHANGELOG.md`.
 
 ## Runtime configuration
 

@@ -270,6 +270,8 @@ Commit: `License: GPL-3.0 with an exception for the runtime embedded in the gene
 
 ### Step 9 — Developer documentation (D-doc1-D-doc3, D-doc6)
 
+**Done.** The Mermaid diagrams are checked by the strict build of mkdocs only: no renderer of Mermaid here.
+
 - Mermaid in `mkdocs.yml`; architecture, state machine and sequence diagrams (generic and per bus).
 - Developer guide (architecture, scheduler invariants, adding an engine with a skeleton, headers update, debugging).
 - Python API reference (`mkdocstrings`); `CHANGELOG.md`, `CONTRIBUTING.md`, GitHub templates.

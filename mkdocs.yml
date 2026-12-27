@@ -53,6 +53,15 @@ extra:
 
 plugins:
   - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [.]
+          options:
+            show_source: false
+            show_root_heading: true
+            heading_level: 3
+            members_order: source
 
 markdown_extensions:
   - admonition
@@ -68,7 +77,11 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
 
@@ -87,4 +100,8 @@ nav:
     - Ethernet: buses/ethernet.md
     - FlexRay: buses/flexray.md
     - Ideal bus: buses/ideal.md
-  - Development: development.md
+  - Development:
+    - Overview: development.md
+    - Architecture: architecture.md
+    - Engines: engines.md
+    - Python API: api.md
