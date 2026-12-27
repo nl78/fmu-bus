@@ -17,6 +17,8 @@ fmu-bus body.json
 | `-o`, `--output` | Description to write (default: `<cluster>.json` in the current directory; `-` for the standard output). |
 | `-l`, `--list` | List the clusters of the database (name, bus type, nodes), write nothing. |
 
+The graphical interface imports a database too (button `Import…` of [`fmu-bus-gui`](gui.md)).
+
 The name of the cluster gives the name of the FMU, the names of the nodes the names of the Bus Terminals, both as
 C identifiers (`Door-1` gives `Door_1`). Only the topology and the bit rates are imported: the frames, signals and
 schedules of the database are the business of the Network FMUs.

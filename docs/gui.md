@@ -58,9 +58,10 @@ A click on a box selects its node in the table.
 |---|---|
 | `New` | A new description: bus `CAN`, nodes `Node1` and `Node2`. |
 | `Open…` | Open a JSON description. What the form cannot hold (unknown keys, parameters of another bus type) is listed as warnings in the log, and lost at the next save. |
+| `Import…` | Import a cluster of a network database (DBC, LDF, ARXML, FIBEX), as [`fmu-bus-import`](import.md) does: the cluster is asked for when the database has several, the warnings of the import go to the log. The description is not saved yet. Needs `pip install 'fmu-bus[import]'`. |
 | `Save` | Save the description, always asking for the file (the current one proposed). `busNotifications` is always written; the empty fields are left out, and a node without its own `Max size` is written as a string. |
 | `Generate FMU…` | Write the FMU, by default next to the description and with its name. Its `modelName` and `modelIdentifier` are the name of the FMU file, as a C identifier (`my-can.fmu` gives `my_can`), unless the description has a `name`. The log gives a link to its folder. |
 | `Exit` | Close the window. |
 
-The title of the window ends with `*` while the description differs from its file. `New`, `Open…` and `Exit` then ask
+The title of the window ends with `*` while the description differs from its file. `New`, `Open…`, `Import…` and `Exit` then ask
 whether to save it.
