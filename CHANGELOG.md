@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the versions follow
 [PEP 440](https://peps.python.org/pep-0440/), from the git tags (`V<version>`).
 
-## Unreleased
+## 0.0.2
 
 ### Added
 
