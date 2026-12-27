@@ -37,8 +37,9 @@ test-gui = [
 # Integration tests with the FMU Manipulation Toolbox (checker, container) and FMPy.
 integration = ["pytest", "packaging", "fmu-manipulation-toolbox>=2.1a1", "fmpy"]   # 2.1a1: checks of LS-BUS
 # Import of the network databases (fmu-bus-import, Import of the GUI): DBC (canmatrix), LDF (ldfparser), ARXML
-# (autosar-data); FIBEX is read with the standard library.
-import = ["canmatrix>=1.0", "ldfparser>=0.20", "autosar-data>=0.18"]
+# (autosar-data: 0.12 is the last version for Python 3.10, and has the API the import uses); FIBEX is read with the
+# standard library.
+import = ["canmatrix>=1.0", "ldfparser>=0.20", "autosar-data>=0.12"]
 # Quality tools: Python linting and typing, static analysis of the runtime (clang-tidy), coverage.
 lint = ["ruff", "mypy", "types-jsonschema", "clang-tidy", "gcovr", "pytest-cov"]
 # User documentation (mkdocs build).

@@ -3,6 +3,9 @@
 Ethernet cluster (Backbone: Gateway, HeadUnit).
 
     python tests/importer/data/make_arxml.py
+
+Needs the abstraction API of autosar-data 0.18 (Python 3.11 or later); the import itself reads ARXML with the API of
+autosar-data 0.12 and later, the last version for Python 3.10.
 """
 from pathlib import Path
 
