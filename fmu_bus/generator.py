@@ -137,16 +137,16 @@ def model_description(description: Description, token: str, date: datetime) -> b
             "start": "true" if description.bus_notifications else "false",
         })
         outputs += [vr.tx_data, vr.bus_notifications]
-    for vr, name, value in boolean_constants(description):
+    for constant, name, value in boolean_constants(description):
         ET.SubElement(variables, "Boolean", {
-            "name": name, "valueReference": str(vr), "causality": "output", "variability": "constant",
+            "name": name, "valueReference": str(constant), "causality": "output", "variability": "constant",
             "start": "true" if value else "false",
         })
-        outputs.append(vr)
+        outputs.append(constant)
 
     structure = ET.SubElement(root, "ModelStructure")
-    for vr in sorted(outputs):
-        ET.SubElement(structure, "Output", {"valueReference": str(vr)})
+    for output in sorted(outputs):
+        ET.SubElement(structure, "Output", {"valueReference": str(output)})
 
     return _xml(root)
 
@@ -268,7 +268,7 @@ def generate(description: Description, output: Path, binaries_directory: Path | 
         fmu.writestr("terminalsAndIcons/terminalsAndIcons.xml", terminals_and_icons(description))
         # Icon of the FMU (FMI 3.0 §2.4.10).
         fmu.writestr("terminalsAndIcons/icon.png",
-                     resources.files(__package__).joinpath("icons", "icon.png").read_bytes())
+                     resources.files(__package__).joinpath("icons").joinpath("icon.png").read_bytes())
         fmu.writestr(MANIFEST_PATH, manifest())
         fmu.writestr(f"resources/{CONFIG_FILENAME}", runtime_configuration(description, token))
         for license_file in sorted(resources.files(__package__).joinpath("licenses").iterdir(), key=str):

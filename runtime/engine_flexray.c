@@ -226,7 +226,7 @@ static engine_status_t plan(bus_t *bus, fr_t *fr, long long iteration, unsigned 
     qsort(sorted, nb, sizeof(*sorted), compare_slots);
 
     for (unsigned slot = fr->config.numberOfStaticSlots + 1u; k < nb; slot += 1) {
-        size_t first = k, last = k;
+        size_t first, last;
         unsigned needed = 1;
         bool done = false;
 

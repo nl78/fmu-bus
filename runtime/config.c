@@ -76,7 +76,11 @@ static int read_raw_line(reader_t *reader) {
 
     reader->line[0] = '\0';
     while (fgets(reader->line + len, (int)(reader->line_size - len), reader->fp)) {
-        len += strlen(reader->line + len);
+        const size_t added = strlen(reader->line + len);
+
+        if (added == 0)
+            return -1;                          /* a NUL character: not a text file */
+        len += added;
         if (reader->line[len - 1] == '\n')
             break;
         if (len + 1 < reader->line_size)     /* last line, without '\n' */
@@ -214,14 +218,19 @@ static int read_count(reader_t *reader, size_t *count, const char *what) {
 
 
 static int read_config(reader_t *reader, config_t *config) {
-    int version;
+    static const char prefix[] = "# Version ";
+    long version;
     char *end;
 
-    if (read_raw_line(reader) || sscanf(reader->line, "# Version %d", &version) != 1)
+    if (read_raw_line(reader) || strncmp(reader->line, prefix, sizeof(prefix) - 1) != 0)
+        return reader_error(reader, "missing '# Version <N>'.");
+    errno = 0;
+    version = strtol(reader->line + sizeof(prefix) - 1, &end, 10);
+    if (errno || end == reader->line + sizeof(prefix) - 1 || *end != '\0')
         return reader_error(reader, "missing '# Version <N>'.");
     if (version != CONFIG_VERSION) {
         char message[128];
-        snprintf(message, sizeof(message), "version %d is not supported (expected %d).", version, CONFIG_VERSION);
+        snprintf(message, sizeof(message), "version %ld is not supported (expected %d).", version, CONFIG_VERSION);
         return reader_error(reader, message);
     }
 

@@ -193,6 +193,15 @@ Commit: `FMI 3.0 state machine, relative time tolerance, parameter STRICT of the
 
 ### Step 4 — Quality tooling (R22-R26)
 
+**Done**, checked locally only: the CI jobs run once pushed (the libFuzzer job could not run here: Apple clang has no
+libFuzzer; its targets ran with the standalone driver under the sanitizers). Not added: `.clang-format` (the style of
+the code, aligned declarations and comments, is not reproducible without reformatting every file) and cppcheck (not
+installable from PyPI; clang-tidy covers the static analysis). Found on the way: a read before the line buffer in the
+reader of `fmu_bus.txt` for a NUL character (fuzzer), `joinpath()` with two arguments not portable to Python 3.10
+(mypy), a GUI test not updated at step 3 (the GUI tests did not run), and the locale of the user set by `QApplication`
+in the process of the tests (the messages of the runtime follow the locale of the host: kept, decided 2026-12-27).
+Coverage of the runtime by the native tests: 84 % of the lines, 66 % of the branches.
+
 - CI: checker of the toolbox and `fmpy.validate` on one FMU per bus type; container simulations with the Network FMUs of
   fmi-ls-bus-examples compiled in CI (D4); GUI tests with `pytest-qt` (offscreen); coverage (llvm-cov + pytest-cov, report as an
   artifact); `clang-tidy`/`cppcheck`, `ruff`, `mypy`; `.clang-format`.

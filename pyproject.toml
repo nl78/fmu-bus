@@ -34,6 +34,8 @@ test-gui = [
 ]
 # Integration tests with the FMU Manipulation Toolbox (checker, container) and FMPy.
 integration = ["pytest", "packaging", "fmu-manipulation-toolbox>=2.1a1", "fmpy"]   # 2.1a1: checks of LS-BUS
+# Quality tools: Python linting and typing, static analysis of the runtime (clang-tidy), coverage.
+lint = ["ruff", "mypy", "types-jsonschema", "clang-tidy", "gcovr", "pytest-cov"]
 # User documentation (mkdocs build).
 docs = ["mkdocs>=1.6", "mkdocs-material>=9.5"]
 
@@ -60,3 +62,15 @@ fmu_bus = ["schema/*.json", "resources/*/*", "icons/*", "licenses/*", "gui/image
 [tool.setuptools_scm]
 # Generated at build time (and by editable installs), read by fmu_bus/__init__.py; not tracked by git.
 version_file = "fmu_bus/_version.py"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, bugbear, pyupgrade.
+select = ["E", "W", "F", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["fmu_bus"]

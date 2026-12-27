@@ -48,7 +48,7 @@ def test_open(qtbot):
     assert window.bus_combo.currentText() == "CAN"
     assert not window.network_combo.isEnabled()
     assert window.notifications_check.isChecked()
-    assert list(window.parameter_widgets) == ["CAN_BAUDRATE", "CAN_FD_BAUDRATE", "CAN_XL_BAUDRATE"]
+    assert list(window.parameter_widgets) == ["CAN_BAUDRATE", "CAN_FD_BAUDRATE", "CAN_XL_BAUDRATE", "STRICT"]
     assert window.parameter_widgets["CAN_BAUDRATE"].placeholderText() == "500000"
     assert window.nodes_table.rowCount() == 2
     assert window.generate_button.isEnabled()

@@ -7,8 +7,8 @@ import pytest
 
 from fmu_bus.cli import main
 from fmu_bus.description import parse
-from fmu_bus.generator import (GeneratorError, LICENSES_PATH, MANIFEST_PATH, generate, instantiation_token, runtime_binaries,
-                               runtime_configuration)
+from fmu_bus.generator import (LICENSES_PATH, MANIFEST_PATH, GeneratorError, generate, instantiation_token,
+                               runtime_binaries, runtime_configuration)
 
 DATE = datetime(2026, 12, 8, tzinfo=timezone.utc)
 LS = "{http://fmi-standard.org/fmi-ls-manifest}"
@@ -73,7 +73,8 @@ def test_fmu_content(tmp_path, binaries):
     assert [(v.tag, v.get("name"), v.get("valueReference"), v.get("start")) for v in independent] == \
         [("Float64", "time", "0", None)]
     assert variables["Node2.Rx_Data"].get("maxSize") == "100"
-    assert variables["Node2.Rx_Data"].get("mimeType") == 'application/org.fmi-standard.fmi-ls-bus.lin; version="1.0.0-rc.1"'
+    assert variables["Node2.Rx_Data"].get("mimeType") == \
+        'application/org.fmi-standard.fmi-ls-bus.lin; version="1.0.0-rc.1"'
     assert variables["Node1.Tx_Data"].get("clocks") == variables["Node1.Tx_Clock"].get("valueReference")
     assert variables["Node1.Rx_Data"].get("clocks") == variables["Node1.Rx_Clock"].get("valueReference")
     assert variables["Node1.Tx_Clock"].get("intervalVariability") == "countdown"

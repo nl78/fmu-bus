@@ -42,11 +42,15 @@ but the first one):
 ## Tests
 
 ```
-ctest --test-dir build                          # native tests
+ctest --test-dir build                          # native tests, and the fuzz targets on 2000 random inputs
 pip install -e '.[test]' && pytest tests/generator
 pip install -e '.[integration]' && pytest       # with the FMU Manipulation Toolbox and FMPy
 pip install -e '.[test-gui]' && pytest tests/gui  # the graphical interface (PySide6, pytest-qt), without display
 ```
+
+The integration tests check one FMU per bus type with the checker of the toolbox and with FMPy, and simulate the
+networks of the [demo](demo.md): the Network FMUs of fmi-ls-bus-examples are compiled from their sources (a C compiler
+is needed).
 
 The native tests also run under AddressSanitizer and UndefinedBehaviorSanitizer:
 
@@ -54,6 +58,39 @@ The native tests also run under AddressSanitizer and UndefinedBehaviorSanitizer:
 cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DFMU_BUS_SANITIZE=ON
 cmake --build build-asan && ./build-asan/fmu_bus_tests
 ```
+
+## Quality tools
+
+```
+pip install -e '.[lint]'
+ruff check fmu_bus tests tools demo             # Python: pycodestyle, pyflakes, bugbear, pyupgrade (pyproject.toml)
+mypy                                            # Python typing of fmu_bus
+cmake -S . -B build-tidy -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DBUILD_TESTING=OFF
+clang-tidy -p build-tidy runtime/*.c            # static analysis of the runtime (.clang-tidy)
+```
+
+Coverage of the runtime by the native tests (gcov, report by gcovr) and of the generator (pytest-cov):
+
+```
+cmake -S . -B build-cov -DCMAKE_BUILD_TYPE=Debug -DFMU_BUS_COVERAGE=ON
+cmake --build build-cov && ctest --test-dir build-cov
+gcovr --root . --object-directory build-cov --filter runtime/ --print-summary
+pytest tests/generator --cov=fmu_bus
+```
+
+On macOS, give gcovr the gcov of LLVM: `--gcov-executable "xcrun llvm-cov gcov"`.
+
+Fuzz targets (`tests/fuzz`): `fuzz_config` reads any `fmu_bus.txt`, `fuzz_fmi` runs any sequence of FMI calls on the
+configurations of the native tests. With clang, libFuzzer binaries:
+
+```
+CC=clang cmake -S . -B build-fuzz -DFMU_BUS_SANITIZE=ON -DFMU_BUS_FUZZ=ON
+cmake --build build-fuzz --target fuzz_config fuzz_fmi
+./build-fuzz/fuzz_fmi -max_total_time=600
+```
+
+Without libFuzzer (Apple clang, gcc, MSVC), `fuzz_<target>_standalone -runs <N>` runs N random inputs of a fixed seed,
+or the files given on its command line.
 
 ## Version
 
@@ -64,7 +101,7 @@ written in `fmu_bus/_version.py` (not tracked) when the package is built or inst
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | pull requests, pushes to `main` and `integration`, manual | runtime built and tested on `x86_64-windows`, `x86_64-linux`, `aarch64-darwin` (`build-native.yml`); native tests under the sanitizers; tests of the generator with the three runtimes, integration test with the checker of the FMU Manipulation Toolbox; sdist and wheel checked, uploaded as the `package` artifact |
+| `ci.yml` | pull requests, pushes to `main` and `integration`, manual | runtime built and tested on `x86_64-windows`, `x86_64-linux`, `aarch64-darwin` (`build-native.yml`); native tests under the sanitizers; libFuzzer targets (one minute each); ruff, mypy, clang-tidy, coverage (artifact `coverage`); tests of the generator and of the GUI with the three runtimes, integration tests (checker of the toolbox and FMPy on every bus type, networks of the demo); sdist and wheel checked, uploaded as the `package` artifact |
 | `make_doc.yml` | pushes to `main` and `integration`, pull requests on the documentation, manual | strict build of the documentation; publication to `gh-pages`: `main` at the root, `integration` in `integration/` |
 | `release.yml` | tags `V*` or `v*` | check of the tag, `ci.yml`, publication to PyPI, GitHub Release |
 

@@ -81,7 +81,8 @@ def run(name: str, bus: dict, variant: str) -> dict:
     for node in nodes:
         shutil.copy(build.BUILD / "nodes" / node, directory / node)
     description = {"name": "network.fmu", "fmu": ["bus.fmu", *nodes], "step_size": step,
-                   "link": [[node, bus["channel"], "bus.fmu", terminal] for node, terminal in zip(nodes, terminals)]}
+                   "link": [[node, bus["channel"], "bus.fmu", terminal] for node, terminal in
+                            zip(nodes, terminals, strict=True)]}
     if start:
         description["start"] = start
     (directory / "network.json").write_text(json.dumps(description, indent=2))

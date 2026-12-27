@@ -111,3 +111,18 @@ int test_config_utf8_path(void) {
     config_free(&config);
     return 0;
 }
+
+
+/* A NUL character at the start of a line (found by tests/fuzz/fuzz_config.c): an error, not a read before the line. */
+int test_config_nul_character(void) {
+    static const char content[] = "# Version 1\n\0{t}\nIDEAL\n";
+    const char *path = TEST_BINARY_DIR "/nul_fmu_bus.txt";
+    config_t config;
+    FILE *fp = fopen(path, "wb");
+
+    TEST_ASSERT(fp != NULL);
+    fwrite(content, 1, sizeof(content) - 1, fp);
+    fclose(fp);
+    TEST_ASSERT_EQUAL_INT(-1, config_read(&config, NULL, path));
+    return 0;
+}

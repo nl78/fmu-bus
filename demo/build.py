@@ -94,7 +94,7 @@ def assemble(name: str, network: dict, networks: Path) -> Path:
         "name": f"{name}.fmu",
         "fmu": [bus, *network["nodes"]],
         "link": [[node, network["channel"], bus, terminal]
-                 for node, terminal in zip(network["nodes"], network["terminals"])],
+                 for node, terminal in zip(network["nodes"], network["terminals"], strict=True)],
         "step_size": network["step"],
     }
     if network["start"]:
