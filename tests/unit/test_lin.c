@@ -170,6 +170,34 @@ int test_lin_header_collision(void) {
 }
 
 
+/* A Response that starts while the Header is on the bus collides with it: one IDENTIFIER_PARITY_ERROR to every node,
+   at the end of the Response. */
+int test_lin_response_during_header(void) {
+    importer_t importer;
+    unsigned char header[32], response[32];
+    const size_t header_size = lin_transmit(header, FMI3_LS_BUS_LIN_FRAME_PART_HEADER, 5, NULL, 0);
+    const size_t response_size = lin_transmit(response, FMI3_LS_BUS_LIN_FRAME_PART_RESPONSE, 5, payload, 4);
+    fmi3LsBusLinOperationBusError error;
+    double time;
+
+    TEST_ASSERT_EQUAL_INT(0, start(&importer));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, header, header_size));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_run(&importer, 0.1 + 10 * BIT));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 1, response, response_size));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_run(&importer, 0.2));
+    for (size_t node = 0; node < 3; node += 1) {
+        error = bus_error(&importer, node, &time);
+        TEST_ASSERT_EQUAL_INT(FMI3_LS_BUS_LIN_BUS_ERROR_CODE_IDENTIFIER_PARITY_ERROR, error.errorCode);
+        TEST_ASSERT(CLOSE(time, 0.1 + 10 * BIT + 50 * BIT));
+        TEST_ASSERT_EQUAL_INT(1, importer_count(&importer, node, FMI3_LS_BUS_LIN_OP_BUS_ERROR));
+        TEST_ASSERT_EQUAL_INT(0, importer_count(&importer, node, FMI3_LS_BUS_LIN_OP_TRANSMIT));
+    }
+    TEST_ASSERT_EQUAL_INT(0, importer.warnings);
+    importer_stop(&importer);
+    return 0;
+}
+
+
 /* Injected errors: SYNCH_FIELD_ERROR applies to the next Header (to the responders), CHECKSUM_ERROR to the next
    Response (to the commander). */
 int test_lin_injected_errors(void) {

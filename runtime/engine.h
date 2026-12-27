@@ -25,7 +25,7 @@ typedef struct engine_s {
     void                (*destroy)(void *state);
     engine_status_t     (*receive)(struct bus_s *bus, void *state, size_t node, const unsigned char *operation,
                                    size_t size);
-    engine_status_t     (*timer)(struct bus_s *bus, void *state, size_t node, int id);
+    engine_status_t     (*timer)(struct bus_s *bus, void *state, size_t node, long long id);
 } engine_t;
 
 extern const engine_t *engine_find(const char *name);

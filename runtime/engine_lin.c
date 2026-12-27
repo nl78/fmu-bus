@@ -52,7 +52,6 @@ typedef struct {
     lin_part_t                  response;
     bool                        waiting;        /* a Header was delivered, its Response has not started */
     fmi3LsBusLinID              waiting_id;
-    size_t                      commander;
 
     fmi3Int32                   applied_error;  /* last value of ErrorInjection taken into account */
     fmi3LsBusLinBusErrorCode    pending_error;  /* injected error waiting for its frame part */
@@ -192,7 +191,7 @@ static engine_status_t end_of_header(bus_t *bus, lin_t *lin) {
 
     lin->waiting = true;
     lin->waiting_id = header->id;
-    if (bus_timer(bus, lin->commander, bus_time(bus) + lin->no_response_bits / lin->rate, TIMER_NO_RESPONSE))
+    if (bus_timer(bus, header->sender, bus_time(bus) + lin->no_response_bits / lin->rate, TIMER_NO_RESPONSE))
         return ENGINE_ERROR;
     return ENGINE_OK;
 }
@@ -218,7 +217,7 @@ static engine_status_t end_of_response(bus_t *bus, lin_t *lin) {
 }
 
 
-static engine_status_t lin_timer(bus_t *bus, void *state, size_t node, int id) {
+static engine_status_t lin_timer(bus_t *bus, void *state, size_t node, long long id) {
     lin_t *lin = state;
 
     (void)node;
@@ -330,6 +329,9 @@ static engine_status_t receive_transmit(bus_t *bus, lin_t *lin, size_t node, con
             return ENGINE_FORMAT_ERROR;
         if (lin->response.active && now < lin->response.end)
             return collide(bus, lin, &lin->response, TIMER_END_OF_RESPONSE, bits);
+        if (lin->header.active && now < lin->header.end)
+            /* The Header on the bus is destroyed: one IDENTIFIER_PARITY_ERROR at the end of the last part. */
+            return collide(bus, lin, &lin->header, TIMER_END_OF_HEADER, bits);
         if (!lin->waiting || op.id != lin->waiting_id) {
             LOGGER_WARNING("t=%.9g s: '%s' transmits a Response to the ID %u, which no Header waits for: ignored.",
                            now, bus_node_name(bus, node), (unsigned)op.id);
@@ -386,7 +388,6 @@ static engine_status_t receive_configuration(bus_t *bus, lin_t *lin, size_t node
                     return ENGINE_ERROR;
                 }
             }
-            lin->commander = node;
         }
         lin->types[node] = type;
         return ENGINE_OK;

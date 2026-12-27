@@ -96,7 +96,7 @@ void delivery_queue_clear(delivery_queue_t *queue) {
 }
 
 
-int timer_queue_push(timer_queue_t *queue, double time, unsigned long long seq, size_t node, int id) {
+int timer_queue_push(timer_queue_t *queue, double time, unsigned long long seq, size_t node, long long id) {
     size_t position;
 
     if (queue->count == queue->capacity &&
@@ -141,7 +141,7 @@ bool timer_queue_pop_due(timer_queue_t *queue, double now, sched_timer_t *timer)
 
 
 /* Remove every timer of this id. */
-void timer_queue_remove(timer_queue_t *queue, int id) {
+void timer_queue_remove(timer_queue_t *queue, long long id) {
     size_t kept = 0;
 
     for (size_t i = 0; i < queue->count; i += 1) {

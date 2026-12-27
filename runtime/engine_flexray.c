@@ -19,7 +19,8 @@
  *                  ceil((frame time + dynamic slot idle time) / L_minislot) minislots; a frame that no longer fits in
  *                  the dynamic segment is kept for the same cycle of the next iteration.
  * A Transmit is for the next action point of its cycle and slot; the last one of a node before the action point is
- * used (last is best), Cancel withdraws it. At the action point the frame is decided, then delivered to every other
+ * used (last is best: it replaces the frames waiting on a channel that overlaps its own), Cancel withdraws the frames
+ * waiting on a channel that overlaps its own. At the action point the frame is decided, then delivered to every other
  * node and confirmed to its sender at the end of the slot (DeliveryOnBoundary, default) or at the end of the frame:
  * TSS (FLEXRAY_TSS bits, default 11), FSS, 10 bits per byte of header (5), payload and trailer (3), FES (2), at
  * FLEXRAY_BAUDRATE (default 10 Mbit/s). Two frames in the same slot and channel are lost: SYNTAX_ERROR to every node,
@@ -38,7 +39,7 @@
 #define ALL_FLAGS               0x1F
 
 typedef struct {
-    int                         id;
+    long long                   id;
     size_t                      node;
     fmi3LsBusFlexRayCycleId     cycle;
     fmi3LsBusFlexRaySlotId      slot;
@@ -81,7 +82,7 @@ typedef struct {
     fr_entry_t                  *entries;
     size_t                      count;
     size_t                      capacity;
-    int                         next_id;
+    long long                   next_id;
 
     bool                        cas_pending;    /* a COLLISION_AVOIDANCE_SYMBOL waits for the end of the processing */
     bool                        cas_seen;       /* one was received at cas_time */
@@ -309,19 +310,11 @@ static fmi3LsBusFlexRayError injected_error(bus_t *bus, fr_t *fr) {
 }
 
 
-/* The frames of a slot are decided at its action point. */
-static engine_status_t decide(bus_t *bus, fr_t *fr, const fr_entry_t *reference) {
+/* The frames of a slot, group[0..nb-1] (indices in entries), decided together. */
+static engine_status_t decide_group(bus_t *bus, fr_t *fr, const fr_entry_t *reference, const size_t *group, size_t nb) {
     const logger_t *logger = bus_logger(bus);
-    size_t group[64];
-    size_t nb = 0;
     bool conflict = false;
 
-    for (size_t i = 0; i < fr->count && nb < 64; i += 1) {
-        const fr_entry_t *entry = &fr->entries[i];
-        if (!entry->done && entry->dynamic == reference->dynamic && entry->iteration == reference->iteration &&
-            entry->cycle == reference->cycle && entry->slot == reference->slot)
-            group[nb++] = i;
-    }
     for (size_t a = 0; a < nb; a += 1) {
         for (size_t b = a + 1; b < nb; b += 1) {
             if (fr->entries[group[a]].channel & fr->entries[group[b]].channel)
@@ -374,7 +367,27 @@ static engine_status_t decide(bus_t *bus, fr_t *fr, const fr_entry_t *reference)
 }
 
 
-static engine_status_t flexray_timer(bus_t *bus, void *state, size_t node, int id) {
+/* The frames of a slot are decided at its action point. */
+static engine_status_t decide(bus_t *bus, fr_t *fr, const fr_entry_t *reference) {
+    size_t *group = malloc(fr->count * sizeof(*group));
+    size_t nb = 0;
+    engine_status_t status;
+
+    if (!group)
+        return ENGINE_ERROR;
+    for (size_t i = 0; i < fr->count; i += 1) {
+        const fr_entry_t *entry = &fr->entries[i];
+        if (!entry->done && entry->dynamic == reference->dynamic && entry->iteration == reference->iteration &&
+            entry->cycle == reference->cycle && entry->slot == reference->slot)
+            group[nb++] = i;
+    }
+    status = decide_group(bus, fr, reference, group, nb);
+    free(group);
+    return status;
+}
+
+
+static engine_status_t flexray_timer(bus_t *bus, void *state, size_t node, long long id) {
     fr_t *fr = state;
 
     (void)node;
@@ -419,6 +432,34 @@ static engine_status_t check_ready(bus_t *bus, fr_t *fr, size_t node, const char
 }
 
 
+/* Withdraw the frames waiting from node for this cycle and slot, on a channel that overlaps channel, and plan again the
+   dynamic segments they leave. Return the number of frames withdrawn, or -1 on error. */
+static int withdraw(bus_t *bus, fr_t *fr, size_t node, fmi3LsBusFlexRayCycleId cycle, fmi3LsBusFlexRaySlotId slot,
+                    fmi3LsBusFlexRayChannel channel) {
+    long long iterations[4];
+    size_t nb_dynamic = 0;
+    int count = 0;
+
+    for (size_t i = 0; i < fr->count;) {
+        const fr_entry_t *entry = &fr->entries[i];
+
+        if (!entry->done && entry->node == node && entry->cycle == cycle && entry->slot == slot &&
+            (entry->channel & channel)) {
+            if (entry->dynamic && nb_dynamic < sizeof(iterations) / sizeof(iterations[0]))
+                iterations[nb_dynamic++] = entry->iteration;
+            remove_entry(bus, fr, i);
+            count += 1;
+        } else
+            i += 1;
+    }
+    for (size_t k = 0; k < nb_dynamic; k += 1) {
+        if (plan(bus, fr, iterations[k], cycle) != ENGINE_OK)
+            return -1;
+    }
+    return count;
+}
+
+
 static engine_status_t receive_transmit(bus_t *bus, fr_t *fr, size_t node, const unsigned char *operation,
                                         size_t size) {
     const logger_t *logger = bus_logger(bus);
@@ -450,26 +491,10 @@ static engine_status_t receive_transmit(bus_t *bus, fr_t *fr, size_t node, const
 
     purge(bus, fr);
 
-    /* Last is best: a new Transmit of the node for the same slot and cycle replaces the one waiting. */
-    for (size_t i = 0; i < fr->count; i += 1) {
-        fr_entry_t *waiting = &fr->entries[i];
-        if (!waiting->done && waiting->node == node && waiting->cycle == op.cycleId && waiting->slot == op.slotId) {
-            unsigned char *copy = malloc(size);
-            if (!copy)
-                return ENGINE_ERROR;
-            memcpy(copy, operation, size);
-            free(waiting->operation);
-            waiting->operation = copy;
-            waiting->size = size;
-            waiting->channel = op.channel;
-            if (waiting->dynamic && waiting->data_length != op.dataLength) {
-                waiting->data_length = op.dataLength;
-                return plan(bus, fr, waiting->iteration, waiting->cycle);
-            }
-            waiting->data_length = op.dataLength;
-            return ENGINE_OK;
-        }
-    }
+    /* Last is best: a new Transmit of the node for the same slot and cycle replaces the frames waiting on a channel
+       that overlaps its own. */
+    if (withdraw(bus, fr, node, op.cycleId, op.slotId, op.channel) < 0)
+        return ENGINE_ERROR;
 
     memset(&entry, 0, sizeof(entry));
     entry.id = fr->next_id++;
@@ -530,17 +555,13 @@ static engine_status_t receive_cancel(bus_t *bus, fr_t *fr, size_t node, const u
     memcpy(&op, operation, sizeof(op));
     if (!valid_channel(op.channel))
         return ENGINE_FORMAT_ERROR;
-    for (size_t i = 0; i < fr->count; i += 1) {
-        const fr_entry_t *entry = &fr->entries[i];
-        if (!entry->done && entry->node == node && entry->cycle == op.cycleId && entry->slot == op.slotId &&
-            entry->channel == op.channel) {
-            const bool dynamic = entry->dynamic;
-            const long long iteration = entry->iteration;
-            const unsigned cycle = entry->cycle;
-
-            remove_entry(bus, fr, i);
-            return dynamic ? plan(bus, fr, iteration, cycle) : ENGINE_OK;
-        }
+    switch (withdraw(bus, fr, node, op.cycleId, op.slotId, op.channel)) {
+    case -1:
+        return ENGINE_ERROR;
+    case 0:
+        break;
+    default:
+        return ENGINE_OK;
     }
     LOGGER_WARNING("t=%.9g s: '%s' cancels the frame of cycle %u, slot %u, which is not waiting: ignored.",
                    bus_time(bus), bus_node_name(bus, node), (unsigned)op.cycleId, (unsigned)op.slotId);

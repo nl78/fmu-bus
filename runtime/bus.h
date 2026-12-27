@@ -50,6 +50,7 @@ typedef struct bus_s {
     node_t              *nodes;
 
     bus_mode_t          mode;
+    bool                unusable;       /* fmi3Reset could not create the engine again */
     double              time;
     unsigned long long  seq;
     timer_queue_t       timers;
@@ -90,8 +91,8 @@ static inline const logger_t *bus_logger(const bus_t *bus) { return &bus->logger
 static inline fmi3Int32 bus_error_input(const bus_t *bus) { return bus->error_input; }
 static inline bool bus_notifications(const bus_t *bus) { return bus->config.bus_notifications; }
 extern int bus_deliver(bus_t *bus, size_t node, double time, const void *operation, size_t size);
-extern int bus_timer(bus_t *bus, size_t node, double time, int id);
-extern void bus_cancel_timer(bus_t *bus, int id);
+extern int bus_timer(bus_t *bus, size_t node, double time, long long id);
+extern void bus_cancel_timer(bus_t *bus, long long id);
 extern int bus_parameter_double(const bus_t *bus, const char *name, double default_value, double *value);
 
 #endif

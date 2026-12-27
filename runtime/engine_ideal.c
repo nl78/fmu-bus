@@ -104,7 +104,7 @@ static engine_status_t ideal_receive(bus_t *bus, void *state, size_t node, const
 }
 
 
-static engine_status_t ideal_timer(bus_t *bus, void *state, size_t node, int id) {
+static engine_status_t ideal_timer(bus_t *bus, void *state, size_t node, long long id) {
     (void)bus; (void)state; (void)node; (void)id;
     return ENGINE_OK;
 }

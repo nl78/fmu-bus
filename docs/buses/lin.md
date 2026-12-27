@@ -27,7 +27,7 @@ A frame part sent while another one is on the bus collides with it; no part of a
 
 | Collision | Bus Error | To |
 |---|---|---|
-| two Headers, or a Header during a Response | `IDENTIFIER_PARITY_ERROR`, ID 0 | every node |
+| two Headers, a Header during a Response, or a Response during a Header | `IDENTIFIER_PARITY_ERROR`, ID 0 | every node |
 | two Responses to the same Header | `CHECKSUM_ERROR` | the commander |
 
 The Bus Error comes at the end of the last part.

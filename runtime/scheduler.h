@@ -31,11 +31,11 @@ typedef struct {
     double              time;
     unsigned long long  seq;
     size_t              node;           /* Bus Terminal whose Tx_Clock ticks at that time */
-    int                 id;             /* meaning given by the engine */
+    long long           id;             /* meaning given by the engine */
 } sched_timer_t;
 
 typedef struct {
-    sched_timer_t            *items;
+    sched_timer_t       *items;
     size_t              count;
     size_t              capacity;
 } timer_queue_t;
@@ -51,10 +51,11 @@ extern int delivery_queue_pop_due(delivery_queue_t *queue, double now, unsigned 
                                   size_t *size);
 extern void delivery_queue_clear(delivery_queue_t *queue);
 
-extern int timer_queue_push(timer_queue_t *queue, double time, unsigned long long seq, size_t node, int id);
+extern int timer_queue_push(timer_queue_t *queue, double time, unsigned long long seq, size_t node,
+                            long long id);
 extern bool timer_queue_next_time(const timer_queue_t *queue, size_t node, double *time);
 extern bool timer_queue_pop_due(timer_queue_t *queue, double now, sched_timer_t *timer);
-extern void timer_queue_remove(timer_queue_t *queue, int id);
+extern void timer_queue_remove(timer_queue_t *queue, long long id);
 extern void timer_queue_clear(timer_queue_t *queue);
 
 #endif

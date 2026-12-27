@@ -41,7 +41,7 @@ generates the FMU), tests, CMake, CI, documentation. The GUI itself was not revi
 | R10 | Low | `engine_flexray.c:315` | `decide()` keeps at most 64 frames of a slot in `group[64]`, silently. |
 | R11 | Low | `engine_flexray.c:475` | `next_id` (signed `int`) and `TIMER_ENTRY + id` overflow after ~2·10⁹ Transmits (undefined behavior; ~30 h of simulation at 20,000 frames/s). |
 | R12 | Low | `engine_flexray.c:535` | Cancel needs the exact channel, whereas "last is best" replaces a frame whatever its channel. |
-| R13 | Low | `engine_can.c` | Frames are delivered to the BUS_OFF nodes; a CAN XL Transmit with `ide = 1` is accepted (CAN XL has 11-bit priority IDs only). |
+| R13 | Low | `engine_can.c` | Frames are delivered to the BUS_OFF nodes. (A CAN XL Transmit with `ide = 1` is accepted: not a defect, the CAN XL Transmit of LS-BUS has an `ide` field, and `docs/buses/can.md` documents it.) |
 | R14 | Low | `engine_lin.c:389` | `commander` is not reset when the commander later configures itself as a responder. |
 | R15 | Low | `bus.c:120` | The data of a Format Error is limited to `0xFFFF - sizeof(header)` bytes, whereas `dataLength` (UInt16) allows 0xFFFF. |
 | R16 | Info | engines | Policy: a rule broken by a Network FMU (rate mismatch, Transmit before Configuration, two LIN commanders...) stops the whole simulation (`ENGINE_ERROR`). A "strict / lenient" mode (warning + Format Error) would be more convenient for integration work. **Decision D6.** |
@@ -155,6 +155,8 @@ Each step ends with a prepared commit message. Nothing is pushed: the user pushe
 
 ### Step 1 — Fix the confirmed defects (R1, R2, R21)
 
+**Done.**
+
 - R1: in `receive_status`, when the dropped frames include the one that won an arbitration (`can->sender == node`
   and not on the wire yet), cancel `TIMER_END_OF_FRAME`, reset `transmitting` and arbitrate again; `end_of_frame()`
   checks `count > 0`. Native test: BUS_OFF of the winner during the intermission, under the sanitizers.
@@ -165,10 +167,12 @@ Commit: `Fix use-after-free of CAN BUS_OFF during the intermission, and FMU name
 
 ### Step 2 — Robustness of the runtime (R3, R5, R6, R8-R15)
 
+**Done.** The Windows branch of `config_fopen()` is compiled and tested by the CI only (not on macOS).
+
 - NULL instance checks; instance marked unusable after a failed `fmi3Reset`.
 - `_wfopen` on Windows for UTF-8 paths, tested with a non-ASCII resource directory.
-- Engines: number of nodes stored (no sentinel), FlexRay group without a fixed limit and 64-bit ids, Cancel and
-  channels, CAN XL `ide`, BUS_OFF nodes not receiving, LIN Response during a Header, LIN commander reset, Format
+- Engines: number of nodes stored (no sentinel), FlexRay group without a fixed limit and 64-bit ids, Transmit and
+  Cancel on overlapping channels (R12, decided 2026-12-27), BUS_OFF nodes receiving nothing (R13, decided 2026-12-27), LIN Response during a Header, LIN commander reset, Format
   Error limit.
 - One native test per fix.
 

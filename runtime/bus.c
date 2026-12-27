@@ -73,7 +73,7 @@ int bus_deliver(bus_t *bus, size_t node, double time, const void *operation, siz
 }
 
 
-int bus_timer(bus_t *bus, size_t node, double time, int id) {
+int bus_timer(bus_t *bus, size_t node, double time, long long id) {
     const logger_t *logger = &bus->logger;
 
     if (time < bus->time - SCHEDULER_TOLERANCE) {
@@ -88,7 +88,7 @@ int bus_timer(bus_t *bus, size_t node, double time, int id) {
 }
 
 
-void bus_cancel_timer(bus_t *bus, int id) {
+void bus_cancel_timer(bus_t *bus, long long id) {
     timer_queue_remove(&bus->timers, id);
 }
 
@@ -117,8 +117,8 @@ static int bus_format_error(bus_t *bus, size_t node, const unsigned char *data, 
     unsigned char *operation;
     int status;
 
-    if (size > 0xFFFF - sizeof(header))
-        size = 0xFFFF - sizeof(header);
+    if (size > 0xFFFF)                  /* dataLength is a UInt16 */
+        size = 0xFFFF;
     LOGGER_WARNING("t=%.9g s: corrupt operation of %zu bytes received from '%s'.", bus->time, size,
                    bus_node_name(bus, node));
 
@@ -342,13 +342,21 @@ void bus_free(bus_t *bus) {
 }
 
 
+/* If the engine cannot be created again, the instance is unusable: every function but fmi3Reset, fmi3Terminate and
+   fmi3FreeInstance answers fmi3Error. */
 fmi3Status bus_reset(bus_t *bus) {
     if (bus->engine_state)
         bus->engine->destroy(bus->engine_state);
     bus->engine_state = NULL;
     bus_clear(bus);
-    if (bus->engine->create(bus, &bus->engine_state) != ENGINE_OK)
+    if (bus->engine->create(bus, &bus->engine_state) != ENGINE_OK) {
+        if (bus->engine_state)
+            bus->engine->destroy(bus->engine_state);
+        bus->engine_state = NULL;
+        bus->unusable = true;
         return fmi3Error;
+    }
+    bus->unusable = false;
     return fmi3OK;
 }
 

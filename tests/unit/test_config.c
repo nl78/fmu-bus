@@ -1,6 +1,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifdef _WIN32
+#   include <windows.h>
+#endif
+
 #include "config.h"
 
 #include "test.h"
@@ -79,5 +83,31 @@ int test_config_malformed(void) {
         TEST_ASSERT(config.vr_error == CONFIG_NO_VR);
         config_free(&config);
     }
+    return 0;
+}
+
+
+/* A resource path with non-ASCII characters, in UTF-8 as FMI 3.0 gives it. The file is written with the wide API of
+   Windows, independently of config_fopen(). */
+int test_config_utf8_path(void) {
+    static const char content[] = "# Version 1\n{t}\nIDEAL\n-1\n-1\n0\n0\n0\n1\n0 1 2 3 -1 8 8 N\n";
+    const char *path = TEST_BINARY_DIR "/config-\xC3\xA9t\xC3\xA9-\xE2\x82\xAC.txt";    /* "config-été-€.txt" */
+    config_t config;
+    FILE *fp;
+
+#ifdef _WIN32
+    wchar_t wpath[1024];
+    TEST_ASSERT(MultiByteToWideChar(CP_UTF8, 0, path, -1, wpath, 1024) > 0);
+    fp = _wfopen(wpath, L"wt");
+#else
+    fp = fopen(path, "wt");
+#endif
+    TEST_ASSERT(fp != NULL);
+    fputs(content, fp);
+    fclose(fp);
+
+    TEST_ASSERT_EQUAL_INT(0, config_read(&config, NULL, path));
+    TEST_ASSERT(strcmp(config.token, "{t}") == 0);
+    config_free(&config);
     return 0;
 }

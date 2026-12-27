@@ -62,6 +62,7 @@ typedef struct {
 
 typedef struct {
     eth_node_t          *nodes;
+    size_t              nb_nodes;
     const char          *phy;
     double              rate;
     double              collision_window;   /* bits */
@@ -468,7 +469,7 @@ static engine_status_t ethernet_receive(bus_t *bus, void *state, size_t node, co
 }
 
 
-static engine_status_t ethernet_timer(bus_t *bus, void *state, size_t node, int id) {
+static engine_status_t ethernet_timer(bus_t *bus, void *state, size_t node, long long id) {
     eth_t *eth = state;
 
     if (eth->multidrop)
@@ -487,7 +488,7 @@ static void ethernet_destroy(void *state) {
     if (!eth)
         return;
     if (eth->nodes) {
-        for (size_t i = 0; eth->nodes[i].idle >= 0.0; i += 1) {     /* the array ends with idle = -1 */
+        for (size_t i = 0; i < eth->nb_nodes; i += 1) {
             for (size_t j = 0; j < eth->nodes[i].count; j += 1)
                 free(eth->nodes[i].queue[j].operation);
             free(eth->nodes[i].queue);
@@ -508,10 +509,10 @@ static engine_status_t ethernet_create(bus_t *bus, void **state) {
     *state = eth;
     if (!eth)
         return ENGINE_ERROR;
-    eth->nodes = calloc(nb_nodes + 1, sizeof(*eth->nodes));
+    eth->nodes = calloc(nb_nodes, sizeof(*eth->nodes));
     if (!eth->nodes)
         return ENGINE_ERROR;
-    eth->nodes[nb_nodes].idle = -1.0;
+    eth->nb_nodes = nb_nodes;
     eth->phy = phy ? phy : "100BASE-T1";
     if (phy_rate(eth->phy, &eth->rate)) {
         LOGGER_ERROR("The bit rate of the PHY '%s' (ETHERNET_PHY) is unknown: expected <rate>[G]BASE-...", eth->phy);

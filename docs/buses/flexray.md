@@ -21,8 +21,9 @@ From the configuration:
   after its start. A frame that no longer fits in the dynamic segment waits for the same cycle of the next iteration.
 
 A `Transmit` is for the next action point of its cycle and slot. The last `Transmit` of a node for a slot before the
-action point is used (last is best); `Cancel` withdraws it. A `Transmit` after the action point goes to the next
-iteration. The dynamic segment is planned again at each new frame or `Cancel`.
+action point is used (last is best): it replaces the frames of the node waiting on a channel that overlaps its own (A
+and B are two frames, A|B replaces both). `Cancel` withdraws the frames waiting on a channel that overlaps its own. A
+`Transmit` after the action point goes to the next iteration. The dynamic segment is planned again at each new frame or `Cancel`.
 
 ## Delivery
 

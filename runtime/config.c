@@ -4,6 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#   include <windows.h>
+#endif
+
 #include "config.h"
 
 /*
@@ -31,6 +35,29 @@ typedef struct {
     size_t              line_size;
     unsigned int        line_number;
 } reader_t;
+
+
+/* fopen() of a UTF-8 path (FMI 3.0 strings are UTF-8): on Windows, fopen() takes the code page of the process. */
+FILE *config_fopen(const char *path, const char *mode) {
+#ifdef _WIN32
+    wchar_t wmode[8];
+    wchar_t *wpath;
+    FILE *fp;
+    int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+
+    if (length <= 0 || !MultiByteToWideChar(CP_UTF8, 0, mode, -1, wmode, (int)(sizeof(wmode) / sizeof(wmode[0]))))
+        return NULL;
+    wpath = malloc((size_t)length * sizeof(*wpath));
+    if (!wpath)
+        return NULL;
+    MultiByteToWideChar(CP_UTF8, 0, path, -1, wpath, length);
+    fp = _wfopen(wpath, wmode);
+    free(wpath);
+    return fp;
+#else
+    return fopen(path, mode);
+#endif
+}
 
 
 static char *string_copy(const char *text) {
@@ -260,7 +287,7 @@ int config_read(config_t *config, const logger_t *logger, const char *path) {
     memset(&reader, 0, sizeof(reader));
     reader.logger = logger;
 
-    reader.fp = fopen(path, "rt");
+    reader.fp = config_fopen(path, "rt");
     if (!reader.fp) {
         LOGGER_ERROR("Cannot open '%s'.", path);
         return -1;

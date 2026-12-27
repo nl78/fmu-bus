@@ -288,6 +288,8 @@ int test_can_bus_off_before_arbitration(void) {
     TEST_ASSERT(CLOSE(time, end + CAN_INTERMISSION_BITS * BIT + duration(0x300, payload, 1)));
     TEST_ASSERT_EQUAL_INT(1, importer_count(&importer, 2, FMI3_LS_BUS_CAN_OP_CONFIRM));
     TEST_ASSERT_EQUAL_INT(0, importer_count(&importer, 1, FMI3_LS_BUS_CAN_OP_CONFIRM));
+    /* BUS_OFF, Node2 gets no more frames: only the one before */
+    TEST_ASSERT_EQUAL_INT(1, importer_count(&importer, 1, FMI3_LS_BUS_CAN_OP_CAN_TRANSMIT));
     importer_stop(&importer);
     return 0;
 }

@@ -4,6 +4,7 @@
 #include "fmi3Functions.h"
 #include "fmi3LsBus.h"
 
+#include "bus.h"
 #include "importer.h"
 #include "test.h"
 
@@ -325,6 +326,45 @@ int test_bus_reset(void) {
     TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 7, &interval, &qualifier));
     TEST_ASSERT_EQUAL_INT(fmi3IntervalNotYetKnown, qualifier);       /* the pending delivery is gone */
 
+    fmi3FreeInstance(instance);
+    return 0;
+}
+
+
+/* A NULL instance answers fmi3Error, without crashing. */
+int test_bus_null_instance(void) {
+    const fmi3ValueReference vr = 0;
+    fmi3Float64 value;
+    fmi3Boolean flag;
+    fmi3Float64 time;
+    const fmi3Clock clock = fmi3True;
+
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3SetDebugLogging(NULL, fmi3True, 0, NULL));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3EnterInitializationMode(NULL, fmi3False, 0.0, 0.0, fmi3False, 0.0));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3GetFloat64(NULL, &vr, 1, &value, 1));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3GetUInt8(NULL, &vr, 1, NULL, 1));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3SetClock(NULL, &vr, 1, &clock));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3DoStep(NULL, 0.0, 0.1, fmi3True, &flag, &flag, &flag, &time));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3Terminate(NULL));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3Reset(NULL));
+    fmi3FreeInstance(NULL);
+    return 0;
+}
+
+
+/* An instance whose engine could not be created again by fmi3Reset answers fmi3Error, until a fmi3Reset succeeds. */
+int test_bus_unusable_instance(void) {
+    log_t log;
+    fmi3Instance instance = instantiate(&log, TOKEN, fmi3True);
+    const fmi3ValueReference vr_error = 100;
+    fmi3Int32 value;
+
+    TEST_ASSERT(instance != NULL);
+    ((bus_t *)instance)->unusable = true;               /* as after a failed fmi3Reset */
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3GetInt32(instance, &vr_error, 1, &value, 1));
+    TEST_ASSERT(strstr(log.last, "unusable") != NULL);
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3Reset(instance));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3GetInt32(instance, &vr_error, 1, &value, 1));
     fmi3FreeInstance(instance);
     return 0;
 }
