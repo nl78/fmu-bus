@@ -1,3 +1,4 @@
+import os
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -7,8 +8,8 @@ import pytest
 
 from fmu_bus.cli import main
 from fmu_bus.description import parse
-from fmu_bus.generator import (GeneratorError, LICENSES_PATH, MANIFEST_PATH, generate, instantiation_token, runtime_binaries,
-                               runtime_configuration)
+from fmu_bus.generator import (LICENSES_PATH, MANIFEST_PATH, GeneratorError, generate, instantiation_token,
+                               runtime_binaries, runtime_configuration)
 
 DATE = datetime(2026, 12, 8, tzinfo=timezone.utc)
 LS = "{http://fmi-standard.org/fmi-ls-manifest}"
@@ -45,6 +46,7 @@ def test_fmu_content(tmp_path, binaries):
             "binaries/x86_64-windows/Bus.dll",
             f"{LICENSES_PATH}/COPYING",
             f"{LICENSES_PATH}/LICENSE.md",
+            f"{LICENSES_PATH}/RUNTIME-EXCEPTION.md",
             f"{LICENSES_PATH}/fmi-ls-bus-LICENSE.txt",
             f"{LICENSES_PATH}/fmi3-LICENSE.txt",
             MANIFEST_PATH,
@@ -73,7 +75,8 @@ def test_fmu_content(tmp_path, binaries):
     assert [(v.tag, v.get("name"), v.get("valueReference"), v.get("start")) for v in independent] == \
         [("Float64", "time", "0", None)]
     assert variables["Node2.Rx_Data"].get("maxSize") == "100"
-    assert variables["Node2.Rx_Data"].get("mimeType") == 'application/org.fmi-standard.fmi-ls-bus.lin; version="1.0.0-rc.1"'
+    assert variables["Node2.Rx_Data"].get("mimeType") == \
+        'application/org.fmi-standard.fmi-ls-bus.lin; version="1.0.0-rc.1"'
     assert variables["Node1.Tx_Data"].get("clocks") == variables["Node1.Tx_Clock"].get("valueReference")
     assert variables["Node1.Rx_Data"].get("clocks") == variables["Node1.Rx_Clock"].get("valueReference")
     assert variables["Node1.Tx_Clock"].get("intervalVariability") == "countdown"
@@ -100,6 +103,7 @@ def test_licenses_are_copies():
     licenses = ROOT / "fmu_bus" / "licenses"
     assert (licenses / "LICENSE.md").read_bytes() == (ROOT / "LICENSE.md").read_bytes()
     assert (licenses / "COPYING").read_bytes() == (ROOT / "COPYING").read_bytes()
+    assert (licenses / "RUNTIME-EXCEPTION.md").read_bytes() == (ROOT / "RUNTIME-EXCEPTION.md").read_bytes()
     assert (licenses / "fmi-ls-bus-LICENSE.txt").read_bytes() == (ROOT / "include/ls-bus/LICENSE.txt").read_bytes()
     assert (licenses / "fmi3-LICENSE.txt").read_text() in (ROOT / "include/fmi3/fmi3Functions.h").read_text()
 
@@ -168,3 +172,56 @@ def test_flexray_delivery_on_boundary(tmp_path, binaries):
     assert "DeliveryOnBoundary" in members
     assert "FLEXRAY_DELIVERY_ON_BOUNDARY 0" in config.splitlines()
     assert "10001 0" in config.splitlines()
+
+
+def test_reproducible(tmp_path, binaries, monkeypatch):
+    """With SOURCE_DATE_EPOCH, the same description gives the same bytes, dated by it."""
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1798761600")              # 2027-01-01T00:00:00Z
+    first = generate(description(), tmp_path / "first.fmu", binaries)
+    second = generate(description(), tmp_path / "second.fmu", binaries)
+    assert first.read_bytes() == second.read_bytes()
+    with zipfile.ZipFile(first) as fmu:
+        root = ET.fromstring(fmu.read("modelDescription.xml"))
+        assert root.get("generationDateAndTime") == "2027-01-01T00:00:00Z"
+        assert {info.date_time for info in fmu.infolist()} == {(2027, 1, 1, 0, 0, 0)}
+        assert fmu.getinfo("binaries/aarch64-darwin/Bus.dylib").external_attr >> 16 == 0o755
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "soon")
+    with pytest.raises(GeneratorError, match="SOURCE_DATE_EPOCH"):
+        generate(description(), tmp_path / "third.fmu", binaries)
+
+
+def test_atomic_write(tmp_path, binaries, monkeypatch):
+    """A failure while writing leaves the previous FMU, and no temporary file."""
+    output = tmp_path / "Bus.fmu"
+    output.write_bytes(b"previous")
+    from fmu_bus import generator
+
+    def fail(*args):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(generator, "runtime_configuration", fail)
+    with pytest.raises(RuntimeError, match="disk full"):
+        generate(description(), output, binaries)
+    assert output.read_bytes() == b"previous"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["Bus.fmu", "resources"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="no POSIX permissions on Windows: os.stat() gives 0o666 to a writable file")
+def test_permissions_of_the_fmu(tmp_path, binaries):
+    """The permissions of a file created by open() (the umask), not the 0600 of the temporary file of mkstemp()."""
+    umask = os.umask(0o022)
+    try:
+        fmu = generate(description(), tmp_path / "Bus.fmu", binaries)
+    finally:
+        os.umask(umask)
+    assert fmu.stat().st_mode & 0o777 == 0o644
+
+
+def test_platforms(tmp_path, binaries):
+    fmu = generate(description(), tmp_path / "Bus.fmu", binaries, platforms=["x86_64-windows"])
+    with zipfile.ZipFile(fmu) as archive:
+        assert [name for name in archive.namelist() if name.startswith("binaries/")] == \
+            ["binaries/x86_64-windows/Bus.dll"]
+    with pytest.raises(GeneratorError,
+                       match=r"x86_64-linux in the package \(available: aarch64-darwin, x86_64-windows\)"):
+        generate(description(), tmp_path / "Bus.fmu", binaries, platforms=["x86_64-linux"])

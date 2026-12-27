@@ -11,3 +11,7 @@ dist/
 tmp/
 .DS_Store
 demo/build/
+.coverage
+coverage/
+htmlcov/
+examples/build/

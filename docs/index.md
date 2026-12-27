@@ -20,6 +20,12 @@ and wake-up.
   [description of the network](description.md).
 - Errors can be injected during the simulation through the input `ErrorInjection`.
 - A [graphical interface](gui.md), `fmu-bus-gui`, edits the description and generates the FMU.
+- `fmu-bus-import` [imports a network](import.md) from a DBC, LDF, ARXML or FIBEX database.
+- The generated FMUs may be distributed under terms of your choice: the runtime they contain has an
+  [exception](fmi-interface.md#licenses) to the GPL.
+
+To write or configure the importer that runs the FMU, see [Integrate the Bus Simulation](integration-guide.md); for
+the validity domain of the simulation, [Limitations](limitations.md); for the standards, [Conformance](conformance.md).
 
 ```json
 {
@@ -44,4 +50,4 @@ The package holds the runtime of `x86_64-windows`, `x86_64-linux` and `aarch64-d
 these three platforms.
 
 !!! note "Status"
-    FMI-LS-BUS `v1.3.0-rc.1`.
+    FMI-LS-BUS `v1.3.0-rc.1`, the latest version of the specification (December 2026).

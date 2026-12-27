@@ -1,5 +1,6 @@
 """JSON description of the network, checked against the schema and the rules of the bus type."""
 
+import functools
 import json
 import re
 from dataclasses import dataclass
@@ -25,6 +26,7 @@ class Node:
 
 @dataclass(frozen=True)
 class Description:
+    """A description checked, with its defaults applied: what the generator writes in the FMU."""
     name: str
     description: str
     bus: BusType
@@ -44,7 +46,9 @@ class Description:
         }, sort_keys=True)
 
 
+@functools.cache
 def load_schema() -> dict:
+    """The JSON schema of the description (read once: not to be modified)."""
     return json.loads(resources.files(__package__).joinpath("schema/description.schema.json").read_text("utf-8"))
 
 
@@ -97,20 +101,20 @@ def parse(data, default_name: str | None = None) -> Description:
         raise DescriptionError(f"busNotifications: the {bus.name} bus sends no bus notification.")
 
     parameters = {}
-    for name, value in data.get("parameters", {}).items():
-        spec = bus.parameters.get(name)
+    for parameter, value in data.get("parameters", {}).items():
+        spec = bus.parameters.get(parameter)
         if spec is None:
             known = ", ".join(sorted(bus.parameters)) or "none"
-            raise DescriptionError(f"parameters/{name}: unknown parameter of the {bus.name} bus (known: {known}).")
+            raise DescriptionError(f"parameters/{parameter}: unknown parameter of the {bus.name} bus (known: {known}).")
         if spec.type is float and isinstance(value, int) and not isinstance(value, bool):
             value = float(value)
         if not isinstance(value, spec.type) or (spec.type is not bool and isinstance(value, bool)):
-            raise DescriptionError(f"parameters/{name}: expected a {spec.type.__name__}, got {value!r}.")
+            raise DescriptionError(f"parameters/{parameter}: expected a {spec.type.__name__}, got {value!r}.")
         if spec.pattern is not None and not re.fullmatch(spec.pattern, value):
-            raise DescriptionError(f"parameters/{name}: '{value}' does not match {spec.pattern}.")
+            raise DescriptionError(f"parameters/{parameter}: '{value}' does not match {spec.pattern}.")
         if spec.minimum is not None and value < spec.minimum:
-            raise DescriptionError(f"parameters/{name}: {value} is lower than {spec.minimum}.")
-        parameters[name] = value
+            raise DescriptionError(f"parameters/{parameter}: {value} is lower than {spec.minimum}.")
+        parameters[parameter] = value
 
     max_size = data.get("maxSize", DEFAULT_MAX_SIZE)
     nodes = []
@@ -133,6 +137,7 @@ def parse(data, default_name: str | None = None) -> Description:
 
 
 def load(path: Path, default_name: str | None = None) -> Description:
+    """Read a JSON description from a file, and check it (see `parse()`)."""
     try:
         data = json.loads(Path(path).read_text("utf-8"))
     except OSError as error:

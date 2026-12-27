@@ -4,6 +4,7 @@
 #include "fmi3Functions.h"
 #include "fmi3LsBus.h"
 
+#include "bus.h"
 #include "importer.h"
 #include "test.h"
 
@@ -156,10 +157,9 @@ int test_bus_ideal_delivery(void) {
 
     TEST_ASSERT(instance != NULL);
     TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(0, step_to_event(instance, 0.0, 0.1));
     TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 7, &interval, &qualifier));
     TEST_ASSERT_EQUAL_INT(fmi3IntervalNotYetKnown, qualifier);
-
-    TEST_ASSERT_EQUAL_INT(0, step_to_event(instance, 0.0, 0.1));
     {
         const fmi3ValueReference vr_time = 99;             /* the independent variable */
         fmi3Float64 time = -1.0;
@@ -188,14 +188,9 @@ int test_bus_ideal_delivery(void) {
     TEST_ASSERT_EQUAL_INT(sizeof(operation), size);
     TEST_ASSERT_EQUAL_INT(0, update_discrete_states(instance));
 
-    /* Delivered: nothing more to announce, and Tx_Data is empty once its clock is inactive */
+    /* Delivered: nothing more to announce (Tx_Data cannot be read any more: its clock is inactive) */
     TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 7, &interval, &qualifier));
     TEST_ASSERT_EQUAL_INT(fmi3IntervalNotYetKnown, qualifier);
-    {
-        const fmi3ValueReference vr = 6;
-        TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3GetBinary(instance, &vr, 1, &size, &data, 1));
-        TEST_ASSERT_EQUAL_INT(0, size);
-    }
 
     TEST_ASSERT_EQUAL_INT(0, log.errors);
     TEST_ASSERT_EQUAL_INT(0, log.warnings);
@@ -322,9 +317,110 @@ int test_bus_reset(void) {
     TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3GetInt32(instance, &vr_error, 1, &value, 1));
     TEST_ASSERT_EQUAL_INT(0, value);
     TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(0, step_to_event(instance, 0.0, 0.1));
     TEST_ASSERT_EQUAL_INT(0, get_interval(instance, 7, &interval, &qualifier));
     TEST_ASSERT_EQUAL_INT(fmi3IntervalNotYetKnown, qualifier);       /* the pending delivery is gone */
 
+    fmi3FreeInstance(instance);
+    return 0;
+}
+
+
+/* A function called in a state where FMI 3.0 does not allow it answers fmi3Error, and the FMU is Terminated: only
+   fmi3Reset brings it back. */
+int test_bus_state_machine(void) {
+    log_t log;
+    fmi3Instance instance = instantiate(&log, TOKEN, fmi3True);
+    const fmi3ValueReference vr_rx_clock = 1, vr_rx_data = 0, vr_tx_data = 2, vr_error = 100;
+    const fmi3Clock active = fmi3ClockActive;
+    const unsigned char bytes[12] = { 0 };
+    const fmi3Binary value = bytes;
+    const size_t size = sizeof(bytes);
+    const fmi3Int32 error = 1;
+    fmi3Binary data;
+    size_t data_size;
+    double interval;
+    fmi3IntervalQualifier qualifier;
+
+    TEST_ASSERT(instance != NULL);
+    /* Instantiated: no clock, no step, no Exit Initialization */
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3SetClock(instance, &vr_rx_clock, 1, &active));
+    TEST_ASSERT(strstr(log.last, "fmi3SetClock is not allowed in Instantiated") != NULL);
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3EnterStepMode(instance));      /* Terminated */
+    TEST_ASSERT(strstr(log.last, "not allowed in Terminated") != NULL);
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3Reset(instance));
+
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3SetInt32(instance, &vr_error, 1, &error, 1));   /* start value */
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3ExitInitializationMode(instance));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3Reset(instance));
+
+    /* Step Mode: no clock, no interval, no clocked variable, no discrete input (Event Mode is used) */
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, get_interval(instance, 3, &interval, &qualifier) ? fmi3Error : fmi3OK);
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3Reset(instance));
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3SetInt32(instance, &vr_error, 1, &error, 1));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3Reset(instance));
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3GetBinary(instance, &vr_tx_data, 1, &data_size, &data, 1));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3Reset(instance));
+
+    /* Event Mode: a clocked variable needs its clock */
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(0, step_to_event(instance, 0.0, 0.1));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3SetBinary(instance, &vr_rx_data, 1, &size, &value, 1));
+    TEST_ASSERT(strstr(log.last, "Rx_Clock is not active") != NULL);
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3Reset(instance));
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(0, step_to_event(instance, 0.0, 0.1));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3GetBinary(instance, &vr_tx_data, 1, &data_size, &data, 1));
+    TEST_ASSERT(strstr(log.last, "Tx_Clock is not active") != NULL);
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3Reset(instance));
+
+    /* Terminate: from Event Mode or Step Mode; then getters only */
+    TEST_ASSERT_EQUAL_INT(0, initialize(instance));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3Terminate(instance));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3GetInt32(instance, &vr_error, 1, (fmi3Int32 *)&error, 1));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3Terminate(instance));
+    fmi3FreeInstance(instance);
+    return 0;
+}
+
+
+/* A NULL instance answers fmi3Error, without crashing. */
+int test_bus_null_instance(void) {
+    const fmi3ValueReference vr = 0;
+    fmi3Float64 value;
+    fmi3Boolean flag;
+    fmi3Float64 time;
+    const fmi3Clock clock = fmi3True;
+
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3SetDebugLogging(NULL, fmi3True, 0, NULL));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3EnterInitializationMode(NULL, fmi3False, 0.0, 0.0, fmi3False, 0.0));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3GetFloat64(NULL, &vr, 1, &value, 1));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3GetUInt8(NULL, &vr, 1, NULL, 1));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3SetClock(NULL, &vr, 1, &clock));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3DoStep(NULL, 0.0, 0.1, fmi3True, &flag, &flag, &flag, &time));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3Terminate(NULL));
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3Reset(NULL));
+    fmi3FreeInstance(NULL);
+    return 0;
+}
+
+
+/* An instance whose engine could not be created again by fmi3Reset answers fmi3Error, until a fmi3Reset succeeds. */
+int test_bus_unusable_instance(void) {
+    log_t log;
+    fmi3Instance instance = instantiate(&log, TOKEN, fmi3True);
+    const fmi3ValueReference vr_error = 100;
+    fmi3Int32 value;
+
+    TEST_ASSERT(instance != NULL);
+    ((bus_t *)instance)->unusable = true;               /* as after a failed fmi3Reset */
+    TEST_ASSERT_EQUAL_INT(fmi3Error, fmi3GetInt32(instance, &vr_error, 1, &value, 1));
+    TEST_ASSERT(strstr(log.last, "unusable") != NULL);
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3Reset(instance));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, fmi3GetInt32(instance, &vr_error, 1, &value, 1));
     fmi3FreeInstance(instance);
     return 0;
 }

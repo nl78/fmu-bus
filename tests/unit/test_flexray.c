@@ -158,6 +158,58 @@ int test_flexray_last_is_best(void) {
 }
 
 
+static size_t fr_transmit_on(unsigned char *buffer, fmi3LsBusFlexRaySlotId slot, uint8_t first,
+                             fmi3LsBusFlexRayChannel channel) {
+    fmi3LsBusFlexRayOperationTransmit op;
+    const size_t size = fr_transmit(buffer, 0, slot, first);
+
+    memcpy(&op, buffer, sizeof(op));
+    op.channel = channel;
+    memcpy(buffer, &op, sizeof(op));
+    return size;
+}
+
+
+/* Frames of a node on channels A and B are distinct; a Transmit replaces, and a Cancel withdraws, the frames waiting
+   on a channel that overlaps its own. */
+int test_flexray_channels(void) {
+    importer_t importer;
+    unsigned char a[64], b[64], ab[64];
+    size_t size;
+    fmi3LsBusFlexRayOperationCancel cancel;
+
+    cancel.header.opCode = FMI3_LS_BUS_FLEXRAY_OP_CANCEL;
+    cancel.header.length = sizeof(cancel);
+    cancel.cycleId = 0;
+    cancel.slotId = 3;
+    cancel.channel = FMI3_LS_BUS_FLEXRAY_CHANNEL_B;
+
+    TEST_ASSERT_EQUAL_INT(0, start(&importer, FR_RESOURCES, FR_TOKEN, 3));
+    size = fr_transmit_on(a, 3, 0x01, FMI3_LS_BUS_FLEXRAY_CHANNEL_A);
+    fr_transmit_on(b, 3, 0x02, FMI3_LS_BUS_FLEXRAY_CHANNEL_B);
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, a, size));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, b, size));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_run(&importer, 0.002));
+    TEST_ASSERT_EQUAL_INT(2, importer_count(&importer, 1, FMI3_LS_BUS_FLEXRAY_OP_TRANSMIT));      /* A and B */
+
+    fr_transmit_on(ab, 3, 0x05, FMI3_LS_BUS_FLEXRAY_CHANNEL_A | FMI3_LS_BUS_FLEXRAY_CHANNEL_B);
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, a, size));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, b, size));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, ab, size));                        /* replaces both */
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_run(&importer, 0.012));
+    TEST_ASSERT_EQUAL_INT(3, importer_count(&importer, 1, FMI3_LS_BUS_FLEXRAY_OP_TRANSMIT));
+    TEST_ASSERT(frame(&importer, 1, 2, NULL)[sizeof(fmi3LsBusFlexRayOperationTransmit)] == 0x05);
+
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, ab, size));
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_send(&importer, 0, &cancel, sizeof(cancel)));         /* B overlaps A|B */
+    TEST_ASSERT_EQUAL_INT(fmi3OK, importer_run(&importer, 0.03));
+    TEST_ASSERT_EQUAL_INT(3, importer_count(&importer, 1, FMI3_LS_BUS_FLEXRAY_OP_TRANSMIT));
+    TEST_ASSERT_EQUAL_INT(0, importer.warnings);
+    importer_stop(&importer);
+    return 0;
+}
+
+
 /* Two nodes in the same slot and channel: SYNTAX_ERROR to every node, TX_CONFLICT for the senders. */
 int test_flexray_conflict(void) {
     importer_t importer;

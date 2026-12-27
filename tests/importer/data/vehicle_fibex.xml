@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIBEX of the tests of the import: a FlexRay cluster (Chassis: Brake, Steering) and a CAN cluster (Comfort: Door,
+     Seat, on two channels). -->
+<fx:FIBEX xmlns:fx="http://www.asam.net/xml/fbx" xmlns:ho="http://www.asam.net/xml"
+          xmlns:flexray="http://www.asam.net/xml/fbx/flexray" xmlns:can="http://www.asam.net/xml/fbx/can"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" VERSION="4.1.0">
+  <fx:PROJECT ID="project"><ho:SHORT-NAME>Vehicle</ho:SHORT-NAME></fx:PROJECT>
+  <fx:ELEMENTS>
+    <fx:CLUSTERS>
+      <fx:CLUSTER ID="cluster_chassis" xsi:type="flexray:CLUSTER-TYPE">
+        <ho:SHORT-NAME>Chassis</ho:SHORT-NAME>
+        <fx:SPEED>5000000</fx:SPEED>
+        <fx:IS-HIGH-LOW-BIT-ORDER>true</fx:IS-HIGH-LOW-BIT-ORDER>
+        <fx:BIT-COUNTING-POLICY>MONOTONE</fx:BIT-COUNTING-POLICY>
+        <fx:PROTOCOL xsi:type="flexray:PROTOCOL-TYPE">FlexRay</fx:PROTOCOL>
+        <fx:PROTOCOL-VERSION>3.0</fx:PROTOCOL-VERSION>
+        <fx:CHANNEL-REFS><fx:CHANNEL-REF ID-REF="channel_chassis_a"/></fx:CHANNEL-REFS>
+        <flexray:T-S-S-TRANSMITTER>9</flexray:T-S-S-TRANSMITTER>
+      </fx:CLUSTER>
+      <fx:CLUSTER ID="cluster_comfort" xsi:type="can:CLUSTER-TYPE">
+        <ho:SHORT-NAME>Comfort</ho:SHORT-NAME>
+        <fx:SPEED>125000</fx:SPEED>
+        <fx:IS-HIGH-LOW-BIT-ORDER>false</fx:IS-HIGH-LOW-BIT-ORDER>
+        <fx:BIT-COUNTING-POLICY>MONOTONE</fx:BIT-COUNTING-POLICY>
+        <fx:PROTOCOL xsi:type="can:PROTOCOL-TYPE">CAN</fx:PROTOCOL>
+        <fx:CHANNEL-REFS>
+          <fx:CHANNEL-REF ID-REF="channel_comfort_1"/>
+          <fx:CHANNEL-REF ID-REF="channel_comfort_2"/>
+        </fx:CHANNEL-REFS>
+      </fx:CLUSTER>
+    </fx:CLUSTERS>
+    <fx:CHANNELS>
+      <fx:CHANNEL ID="channel_chassis_a" xsi:type="flexray:CHANNEL-TYPE"><ho:SHORT-NAME>ChassisA</ho:SHORT-NAME></fx:CHANNEL>
+      <fx:CHANNEL ID="channel_comfort_1"><ho:SHORT-NAME>Comfort1</ho:SHORT-NAME></fx:CHANNEL>
+      <fx:CHANNEL ID="channel_comfort_2"><ho:SHORT-NAME>Comfort2</ho:SHORT-NAME></fx:CHANNEL>
+    </fx:CHANNELS>
+    <fx:ECUS>
+      <fx:ECU ID="ecu_brake">
+        <ho:SHORT-NAME>Brake</ho:SHORT-NAME>
+        <fx:CONNECTORS>
+          <fx:CONNECTOR ID="connector_brake" xsi:type="flexray:CONNECTOR-TYPE"><fx:CHANNEL-REF ID-REF="channel_chassis_a"/></fx:CONNECTOR>
+        </fx:CONNECTORS>
+      </fx:ECU>
+      <fx:ECU ID="ecu_steering">
+        <ho:SHORT-NAME>Steering</ho:SHORT-NAME>
+        <fx:CONNECTORS>
+          <fx:CONNECTOR ID="connector_steering"><fx:CHANNEL-REF ID-REF="channel_chassis_a"/></fx:CONNECTOR>
+        </fx:CONNECTORS>
+      </fx:ECU>
+      <fx:ECU ID="ecu_door">
+        <ho:SHORT-NAME>Door</ho:SHORT-NAME>
+        <fx:CONNECTORS>
+          <fx:CONNECTOR ID="connector_door"><fx:CHANNEL-REF ID-REF="channel_comfort_1"/></fx:CONNECTOR>
+        </fx:CONNECTORS>
+      </fx:ECU>
+      <fx:ECU ID="ecu_seat">
+        <ho:SHORT-NAME>Seat</ho:SHORT-NAME>
+        <fx:CONNECTORS>
+          <fx:CONNECTOR ID="connector_seat_1"><fx:CHANNEL-REF ID-REF="channel_comfort_1"/></fx:CONNECTOR>
+          <fx:CONNECTOR ID="connector_seat_2"><fx:CHANNEL-REF ID-REF="channel_comfort_2"/></fx:CONNECTOR>
+        </fx:CONNECTORS>
+      </fx:ECU>
+    </fx:ECUS>
+  </fx:ELEMENTS>
+</fx:FIBEX>

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from fmu_bus.description import parse
+from fmu_bus.description import load, parse
 from fmu_bus.generator import generate, runtime_binaries
 
 toolbox = pytest.importorskip("fmu_manipulation_toolbox")
@@ -29,8 +29,13 @@ def ideal_can(directory: Path, name="bus") -> Path:
     return generate(description, directory / f"{name}.fmu")
 
 
-def test_checker(tmp_path):
-    fmu = ideal_can(tmp_path)
+DEMO_BUSES = sorted((Path(__file__).resolve().parents[2] / "demo" / "buses").glob("*.json"))
+
+
+@pytest.mark.parametrize("path", DEMO_BUSES, ids=[path.stem for path in DEMO_BUSES])
+def test_checker(tmp_path, path):
+    """The checker of the toolbox on one FMU per bus type, realistic and ideal."""
+    fmu = generate(load(path), tmp_path / "bus.fmu")
     fmutool = Path(sys.executable).parent / ("fmutool.exe" if os.name == "nt" else "fmutool")
     result = subprocess.run([str(fmutool), "-input", str(fmu), "-check"], capture_output=True, text=True)
     output = result.stdout + result.stderr
@@ -90,6 +95,15 @@ def test_container_can(tmp_path, monkeypatch):
     log = "\n".join(message for _, message in messages)
     assert "bus.fmu: t=0.30083 s: delivery of 20 bytes to 'Node2' at 0.30083 s." in log
     assert "bus.fmu: t=0.30169 s: delivery of 20 bytes to 'Node1' at 0.30169 s." in log
+
+
+@pytest.mark.parametrize("path", DEMO_BUSES, ids=[path.stem for path in DEMO_BUSES])
+def test_fmpy_validates_the_fmu(tmp_path, path):
+    """FMPy validates the whole FMU: modelDescription.xml against the schema of FMI 3.0, and its rules."""
+    from fmpy.validation import validate_fmu
+
+    fmu = generate(load(path), tmp_path / "bus.fmu")
+    assert validate_fmu(str(fmu)) == []
 
 
 @pytest.mark.parametrize("bus", ["CAN", "LIN", "ETHERNET", "FLEXRAY"])

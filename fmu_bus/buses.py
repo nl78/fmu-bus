@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, field
 
+# Version of FMI-LS-BUS (manifest of the FMUs) and MIME types of its bus types (§5.3.4 of the specification). Updated
+# with the headers of include/ls-bus: tests/generator/test_buses.py checks them against include/ls-bus/VERSION.
 LS_BUS_VERSION = "1.3.0-rc.1"
 
 MIME_TYPES = {
@@ -35,6 +37,10 @@ ETHERNET_PHY = Parameter(str, None, "PHY of the segment, as named by IEEE 802.3 
                                     "(100BASE-T1).", pattern=r"[0-9]+(\.[0-9]+)?G?BASE.+",
                          default="100BASE-T1")
 
+STRICT = Parameter(bool, None, "A rule of the bus broken by a Network FMU (incompatible bit rates, missing "
+                                "configuration...) stops the simulation (true), or is answered with a warning and a "
+                                "Format Error (false).", default=True)
+
 BUS_TYPES = {
     # The ideal bus sends its own Configuration to Ethernet nodes: ETHERNET_PHY, with the network ETHERNET only.
     "IDEAL": BusType("IDEAL", implemented=True, error_input=False, notifications=False,
@@ -46,23 +52,27 @@ BUS_TYPES = {
                                      default=2000000),
         "CAN_XL_BAUDRATE": Parameter(int, 1, "Default bit rate of the data phase of CAN XL, in bit/s (10000000).",
                                      default=10000000),
+        "STRICT": STRICT,
     }),
     "LIN": BusType("LIN", implemented=True, error_input=True, notifications=True, parameters={
         "LIN_BAUDRATE": Parameter(int, 1, "Default bit rate, in bit/s (19200).", default=19200),
         "LIN_NO_RESPONSE_TIMEOUT": Parameter(float, 1, "Time after the end of a Header without Response before the "
                                                        "NO_RESPONSE_ERROR, in bits (126: the longest Response).",
                                          default=126.0),
+        "STRICT": STRICT,
     }),
     "ETHERNET": BusType("ETHERNET", implemented=True, error_input=True, notifications=True, parameters={
         "ETHERNET_PHY": ETHERNET_PHY,
         "ETHERNET_COLLISION_WINDOW": Parameter(float, 1, "Multidrop: a Transmit that starts within this time after "
                                                          "the start of the frame on the medium collides with it, in "
                                                          "bits (512).", default=512.0),
+        "STRICT": STRICT,
     }),
     "FLEXRAY": BusType("FLEXRAY", implemented=True, error_input=True, notifications=True, parameters={
         "FLEXRAY_BAUDRATE": Parameter(int, 1, "Bit rate, in bit/s (10000000).", default=10000000),
         "FLEXRAY_TSS": Parameter(int, 0, "Transmission start sequence, in bits (11).", default=11),
         "FLEXRAY_DELIVERY_ON_BOUNDARY": Parameter(bool, None, "Frames delivered at the end of their slot (true), or "
                                                               "at the end of the frame (false).", default=True),
+        "STRICT": STRICT,
     }),
 }

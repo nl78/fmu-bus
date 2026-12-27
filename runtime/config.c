@@ -1,8 +1,13 @@
+/* SPDX-License-Identifier: GPL-3.0-only AND LicenseRef-fmu-bus-runtime-exception (LICENSE.md, RUNTIME-EXCEPTION.md) */
 #include <errno.h>
 #include <locale.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifdef _WIN32
+#   include <windows.h>
+#endif
 
 #include "config.h"
 
@@ -30,7 +35,31 @@ typedef struct {
     char                *line;
     size_t              line_size;
     unsigned int        line_number;
+    size_t              file_size;      /* bytes: bounds the numbers of entries */
 } reader_t;
+
+
+/* fopen() of a UTF-8 path (FMI 3.0 strings are UTF-8): on Windows, fopen() takes the code page of the process. */
+FILE *config_fopen(const char *path, const char *mode) {
+#ifdef _WIN32
+    wchar_t wmode[8];
+    wchar_t *wpath;
+    FILE *fp;
+    int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+
+    if (length <= 0 || !MultiByteToWideChar(CP_UTF8, 0, mode, -1, wmode, (int)(sizeof(wmode) / sizeof(wmode[0]))))
+        return NULL;
+    wpath = malloc((size_t)length * sizeof(*wpath));
+    if (!wpath)
+        return NULL;
+    MultiByteToWideChar(CP_UTF8, 0, path, -1, wpath, length);
+    fp = _wfopen(wpath, wmode);
+    free(wpath);
+    return fp;
+#else
+    return fopen(path, mode);
+#endif
+}
 
 
 static char *string_copy(const char *text) {
@@ -49,7 +78,11 @@ static int read_raw_line(reader_t *reader) {
 
     reader->line[0] = '\0';
     while (fgets(reader->line + len, (int)(reader->line_size - len), reader->fp)) {
-        len += strlen(reader->line + len);
+        const size_t added = strlen(reader->line + len);
+
+        if (added == 0)
+            return -1;                          /* a NUL character: not a text file */
+        len += added;
         if (reader->line[len - 1] == '\n')
             break;
         if (len + 1 < reader->line_size)     /* last line, without '\n' */
@@ -182,19 +215,31 @@ static int read_count(reader_t *reader, size_t *count, const char *what) {
         snprintf(message, sizeof(message), "expected the number of %s.", what);
         return reader_error(reader, message);
     }
+    /* Each entry takes a line of 2 bytes at least: a larger number is not allocated. */
+    if (*count > reader->file_size / 2) {
+        char message[160];
+        snprintf(message, sizeof(message), "%zu %s: more than the file can hold.", *count, what);
+        *count = 0;
+        return reader_error(reader, message);
+    }
     return 0;
 }
 
 
 static int read_config(reader_t *reader, config_t *config) {
-    int version;
+    static const char prefix[] = "# Version ";
+    long version;
     char *end;
 
-    if (read_raw_line(reader) || sscanf(reader->line, "# Version %d", &version) != 1)
+    if (read_raw_line(reader) || strncmp(reader->line, prefix, sizeof(prefix) - 1) != 0)
+        return reader_error(reader, "missing '# Version <N>'.");
+    errno = 0;
+    version = strtol(reader->line + sizeof(prefix) - 1, &end, 10);
+    if (errno || end == reader->line + sizeof(prefix) - 1 || *end != '\0')
         return reader_error(reader, "missing '# Version <N>'.");
     if (version != CONFIG_VERSION) {
         char message[128];
-        snprintf(message, sizeof(message), "version %d is not supported (expected %d).", version, CONFIG_VERSION);
+        snprintf(message, sizeof(message), "version %ld is not supported (expected %d).", version, CONFIG_VERSION);
         return reader_error(reader, message);
     }
 
@@ -260,9 +305,18 @@ int config_read(config_t *config, const logger_t *logger, const char *path) {
     memset(&reader, 0, sizeof(reader));
     reader.logger = logger;
 
-    reader.fp = fopen(path, "rt");
+    reader.fp = config_fopen(path, "rt");
     if (!reader.fp) {
         LOGGER_ERROR("Cannot open '%s'.", path);
+        return -1;
+    }
+    if (fseek(reader.fp, 0, SEEK_END) == 0) {
+        const long size = ftell(reader.fp);
+        reader.file_size = (size > 0) ? (size_t)size : 0;
+    }
+    if (fseek(reader.fp, 0, SEEK_SET) != 0) {
+        LOGGER_ERROR("Cannot read '%s'.", path);
+        fclose(reader.fp);
         return -1;
     }
     reader.line_size = 256;
@@ -284,18 +338,16 @@ int config_read(config_t *config, const logger_t *logger, const char *path) {
 
 int config_read_file(config_t *config, const logger_t *logger, const char *dirname) {
     const size_t len = strlen(dirname);
-    char *path = malloc(len + sizeof(CONFIG_FILENAME) + 2);
+    const size_t size = len + sizeof(CONFIG_FILENAME) + 1;
+    const char *separator = (len > 0 && dirname[len - 1] != '/' && dirname[len - 1] != '\\') ? "/" : "";
+    char *path = malloc(size);
     int status;
 
     if (!path) {
         LOGGER_ERROR("Cannot allocate memory.");
         return -1;
     }
-    memcpy(path, dirname, len);
-    path[len] = '\0';
-    if (len > 0 && path[len - 1] != '/' && path[len - 1] != '\\')
-        strcat(path, "/");
-    strcat(path, CONFIG_FILENAME);
+    snprintf(path, size, "%s%s%s", dirname, separator, CONFIG_FILENAME);
 
     status = config_read(config, logger, path);
     free(path);

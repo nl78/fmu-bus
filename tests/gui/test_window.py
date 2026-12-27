@@ -48,7 +48,7 @@ def test_open(qtbot):
     assert window.bus_combo.currentText() == "CAN"
     assert not window.network_combo.isEnabled()
     assert window.notifications_check.isChecked()
-    assert list(window.parameter_widgets) == ["CAN_BAUDRATE", "CAN_FD_BAUDRATE", "CAN_XL_BAUDRATE"]
+    assert list(window.parameter_widgets) == ["CAN_BAUDRATE", "CAN_FD_BAUDRATE", "CAN_XL_BAUDRATE", "STRICT"]
     assert window.parameter_widgets["CAN_BAUDRATE"].placeholderText() == "500000"
     assert window.nodes_table.rowCount() == 2
     assert window.generate_button.isEnabled()
@@ -84,7 +84,8 @@ def test_same_sizes(qtbot):
     assert len({widget.height() for widget in widgets}) == 1
     assert len({button.width() for button in window.bottom_buttons}) == 1
     assert {button.width() for button in window.node_buttons} == {widgets[0].height()}
-    assert [button.text() for button in window.bottom_buttons] == ["New", "Open…", "Save", "Generate FMU…", "Exit"]
+    assert [button.text() for button in window.bottom_buttons] == ["New", "Open…", "Import…", "Save", "Generate FMU…",
+                                                                   "Exit"]
     window.bus_combo.setCurrentText("CAN")
     assert {widget.height() for widget in window.parameter_widgets.values()} == {widgets[0].height()}
 
@@ -268,3 +269,38 @@ def test_icons_of_the_application():
     corner = QImage(str(IMAGES / "icon-app.png")).pixelColor(10, 10)
     assert corner.alpha() == 0                      # the tile has a margin
     assert QImage(str(IMAGES / "icon-round.png")).pixelColor(200, 2).alpha() > 0      # the disk fills the image
+
+
+IMPORTER_DATA = Path(__file__).resolve().parents[1] / "importer" / "data"
+
+
+def test_import(qtbot, monkeypatch):
+    """Import of a cluster of a database with several: asked for; the description is not saved yet."""
+    pytest.importorskip("autosar_data")
+    window = MainWindow()
+    qtbot.addWidget(window)
+    asked = []
+    monkeypatch.setattr(window, "ask_cluster", lambda names: asked.append(names) or "Body")
+    assert window.import_file(IMPORTER_DATA / "network.arxml")
+    assert asked == [["Powertrain", "Body", "Chassis", "Backbone"]]
+    assert window.bus_combo.currentText() == "LIN"
+    assert [node.name for node in window.state.nodes] == ["Door", "Seat"]
+    assert window.state.parameter("LIN_BAUDRATE") == "9600"
+    assert window.is_modified() and window.path is None
+    assert "Imported the LIN cluster Body" in window.log.toPlainText()
+
+    assert window.import_file(IMPORTER_DATA / "network.arxml", "Backbone")
+    assert "set ETHERNET_PHY to its PHY" in window.log.toPlainText()              # the warning of the import
+
+    monkeypatch.setattr(window, "ask_cluster", lambda names: None)                # cancelled
+    assert not window.import_file(IMPORTER_DATA / "network.arxml")
+    assert window.bus_combo.currentText() == "ETHERNET"
+
+
+def test_import_error(qtbot, tmp_path):
+    window = MainWindow()
+    qtbot.addWidget(window)
+    path = tmp_path / "network.txt"
+    path.write_text("")
+    assert not window.import_file(path)
+    assert "Cannot import" in window.log.toPlainText() and "unknown format of database" in window.log.toPlainText()

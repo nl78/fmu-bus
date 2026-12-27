@@ -1,7 +1,9 @@
+/* SPDX-License-Identifier: GPL-3.0-only AND LicenseRef-fmu-bus-runtime-exception (LICENSE.md, RUNTIME-EXCEPTION.md) */
 #ifndef CONFIG_H
 #define CONFIG_H
 
 #include <stddef.h>
+#include <stdio.h>
 
 #include "fmi3Functions.h"
 #include "logger.h"
@@ -49,6 +51,7 @@ typedef struct {
     config_node_t       *nodes;
 } config_t;
 
+extern FILE *config_fopen(const char *path, const char *mode);
 extern int config_read(config_t *config, const logger_t *logger, const char *path);
 extern int config_read_file(config_t *config, const logger_t *logger, const char *dirname);
 extern void config_free(config_t *config);

@@ -89,7 +89,7 @@ class SchematicView(QGraphicsView):
                 self._arrow(x + offset, BOX_HEIGHT, BUS_Y, down, colors["annotation"])
                 self._text(label, self.font(), colors["annotation"], x + offset + 16, BOX_HEIGHT + 22)
 
-        y = BUS_Y + 16
+        y: float = BUS_Y + 16
         if BUS_TYPES[state.bus].error_input:
             self._error_input(bus_left, colors["error_input"])
         title = f"{state.name} · {state.bus}" if state.name else state.bus

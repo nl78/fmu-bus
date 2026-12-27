@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: GPL-3.0-only AND LicenseRef-fmu-bus-runtime-exception (LICENSE.md, RUNTIME-EXCEPTION.md) */
+#include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -59,7 +62,7 @@ static vr_kind_t bus_lookup(const bus_t *bus, fmi3ValueReference vr, size_t *nod
 int bus_deliver(bus_t *bus, size_t node, double time, const void *operation, size_t size) {
     const logger_t *logger = &bus->logger;
 
-    if (time < bus->time - SCHEDULER_TOLERANCE) {
+    if (time < bus->time - scheduler_tolerance(bus->time)) {
         LOGGER_ERROR("Delivery to '%s' at %.9g s, in the past of %.9g s.", bus_node_name(bus, node), time, bus->time);
         return -1;
     }
@@ -73,10 +76,10 @@ int bus_deliver(bus_t *bus, size_t node, double time, const void *operation, siz
 }
 
 
-int bus_timer(bus_t *bus, size_t node, double time, int id) {
+int bus_timer(bus_t *bus, size_t node, double time, long long id) {
     const logger_t *logger = &bus->logger;
 
-    if (time < bus->time - SCHEDULER_TOLERANCE) {
+    if (time < bus->time - scheduler_tolerance(bus->time)) {
         LOGGER_ERROR("Timer at %.9g s, in the past of %.9g s.", time, bus->time);
         return -1;
     }
@@ -88,7 +91,7 @@ int bus_timer(bus_t *bus, size_t node, double time, int id) {
 }
 
 
-void bus_cancel_timer(bus_t *bus, int id) {
+void bus_cancel_timer(bus_t *bus, long long id) {
     timer_queue_remove(&bus->timers, id);
 }
 
@@ -106,6 +109,25 @@ int bus_parameter_double(const bus_t *bus, const char *name, double default_valu
 }
 
 
+/* A Network FMU breaks a rule of the bus. STRICT (default): error, the simulation stops; else a warning, and the
+   operation is answered with a Format Error. */
+engine_status_t bus_rule_broken(const bus_t *bus, const char *format, ...) {
+    const logger_t *logger = &bus->logger;
+    char message[1024];
+    va_list ap;
+
+    va_start(ap, format);
+    vsnprintf(message, sizeof(message), format, ap);
+    va_end(ap);
+    if (bus->strict) {
+        LOGGER_ERROR("%s", message);
+        return ENGINE_ERROR;
+    }
+    LOGGER_WARNING("%s STRICT is false: the operation is answered with a Format Error.", message);
+    return ENGINE_FORMAT_ERROR;
+}
+
+
 /*----------------------------------------------------------------------------
                           P R O C E S S I N G
 ----------------------------------------------------------------------------*/
@@ -117,8 +139,8 @@ static int bus_format_error(bus_t *bus, size_t node, const unsigned char *data, 
     unsigned char *operation;
     int status;
 
-    if (size > 0xFFFF - sizeof(header))
-        size = 0xFFFF - sizeof(header);
+    if (size > 0xFFFF)                  /* dataLength is a UInt16 */
+        size = 0xFFFF;
     LOGGER_WARNING("t=%.9g s: corrupt operation of %zu bytes received from '%s'.", bus->time, size,
                    bus_node_name(bus, node));
 
@@ -177,7 +199,7 @@ static fmi3Status bus_process(bus_t *bus) {
     sched_timer_t timer;
 
     while (timer_queue_pop_due(&bus->timers, bus->time, &timer)) {
-        if (timer.time < bus->time - SCHEDULER_TOLERANCE)
+        if (timer.time < bus->time - scheduler_tolerance(bus->time))
             LOGGER_WARNING("t=%.9g s: timer of %.9g s handled late.", bus->time, timer.time);
         if (bus->engine->timer(bus, bus->engine_state, timer.node, timer.id) == ENGINE_ERROR)
             return fmi3Error;
@@ -231,6 +253,24 @@ static bool bus_node_next_time(const bus_t *bus, size_t node, double *time) {
 /*----------------------------------------------------------------------------
                           L I F E   C Y C L E
 ----------------------------------------------------------------------------*/
+
+static const char *const mode_names[] = {
+    "Instantiated", "Initialization Mode", "Event Mode", "Step Mode", "Terminated"
+};
+
+
+/* modes: mask of (1 << bus_mode_t). A function not allowed in the current state answers fmi3Error, which moves the
+   FMU to Terminated (FMI-3 §2.3.1). */
+bool bus_mode_allowed(bus_t *bus, const char *function, unsigned modes) {
+    const logger_t *logger = &bus->logger;
+
+    if (modes & (1u << bus->mode))
+        return true;
+    LOGGER_ERROR("%s is not allowed in %s.", function, mode_names[bus->mode]);
+    bus->mode = BUS_MODE_TERMINATED;
+    return false;
+}
+
 
 static char *string_copy(const char *text) {
     const size_t size = strlen(text) + 1;
@@ -292,6 +332,13 @@ bus_t *bus_new(const char *instance_name, const char *token, const char *resourc
                      bus->config.token);
         goto error;
     }
+    {
+        double strict;
+
+        if (bus_parameter_double(bus, "STRICT", 1.0, &strict))
+            goto error;
+        bus->strict = (strict != 0.0);
+    }
     bus->engine = engine_find(bus->config.bus_type);
     if (!bus->engine) {
         LOGGER_ERROR("The bus type '%s' is not supported.", bus->config.bus_type);
@@ -342,13 +389,21 @@ void bus_free(bus_t *bus) {
 }
 
 
+/* If the engine cannot be created again, the instance is unusable: every function but fmi3Reset, fmi3Terminate and
+   fmi3FreeInstance answers fmi3Error. */
 fmi3Status bus_reset(bus_t *bus) {
     if (bus->engine_state)
         bus->engine->destroy(bus->engine_state);
     bus->engine_state = NULL;
     bus_clear(bus);
-    if (bus->engine->create(bus, &bus->engine_state) != ENGINE_OK)
+    if (bus->engine->create(bus, &bus->engine_state) != ENGINE_OK) {
+        if (bus->engine_state)
+            bus->engine->destroy(bus->engine_state);
+        bus->engine_state = NULL;
+        bus->unusable = true;
         return fmi3Error;
+    }
+    bus->unusable = false;
     return fmi3OK;
 }
 
@@ -384,14 +439,14 @@ fmi3Status bus_do_step(bus_t *bus, double current_communication_point, double st
     const logger_t *logger = &bus->logger;
     const double end = current_communication_point + step_size;
 
-    if (bus->mode != BUS_MODE_STEP) {
-        LOGGER_ERROR("fmi3DoStep is only allowed in Step Mode.");
+    if (!(step_size > 0.0)) {
+        LOGGER_ERROR("fmi3DoStep: the communication step size %.9g s must be positive.", step_size);
         return fmi3Error;
     }
     for (size_t i = 0; i < bus->config.nb_nodes; i += 1) {
         const node_t *n = &bus->nodes[i];
 
-        if (n->announced && end > n->announced_time + SCHEDULER_TOLERANCE)
+        if (n->announced && end > n->announced_time + scheduler_tolerance(end))
             LOGGER_WARNING("t=%.9g s: the step ends at %.9g s, after the tick of the Tx_Clock of '%s' at %.9g s.",
                            current_communication_point, end, bus_node_name(bus, i), n->announced_time);
     }
@@ -479,7 +534,7 @@ fmi3Status bus_get_interval(bus_t *bus, fmi3ValueReference vr, double *interval,
 
     n = &bus->nodes[node];
     if (bus_node_next_time(bus, node, &next) &&
-        (!n->announced || next < n->announced_time - SCHEDULER_TOLERANCE)) {
+        (!n->announced || next < n->announced_time - scheduler_tolerance(next))) {
         if (n->tx_clock && scheduler_is_due(next, bus->time) && n->tx_built)
             LOGGER_WARNING("t=%.9g s: new operations for '%s' after its Tx_Data was read in this time instant.",
                            bus->time, bus_node_name(bus, node));
@@ -509,6 +564,11 @@ fmi3Status bus_set_binary(bus_t *bus, fmi3ValueReference vr, const fmi3Byte *val
         return fmi3Error;
     }
     n = &bus->nodes[node];
+    if (bus->mode == BUS_MODE_EVENT && !n->rx_clock) {
+        LOGGER_ERROR("t=%.9g s: the Rx_Data of '%s' is set while its Rx_Clock is not active (FMI-3 §2.2.8.3).",
+                     bus->time, bus_node_name(bus, node));
+        return fmi3Error;
+    }
     if (size > n->config->max_size_rx) {
         LOGGER_ERROR("t=%.9g s: %zu bytes set to the Rx_Data of '%s', more than its maxSize %zu.", bus->time, size,
                      bus_node_name(bus, node), n->config->max_size_rx);
@@ -522,9 +582,33 @@ fmi3Status bus_set_binary(bus_t *bus, fmi3ValueReference vr, const fmi3Byte *val
 }
 
 
+/* A clocked variable is read in Initialization Mode, or in Event Mode while its clock is active (FMI-3 §2.2.8.3). */
+static bool clocked_access(const bus_t *bus, size_t node, fmi3ValueReference vr, const char *function) {
+    const logger_t *logger = &bus->logger;
+    const node_t *n = &bus->nodes[node];
+    const bool rx = (vr == n->config->vr_rx_data);
+
+    if (bus->mode == BUS_MODE_INITIALIZATION || (bus->mode == BUS_MODE_EVENT && (rx ? n->rx_clock : n->tx_clock)))
+        return true;
+    LOGGER_ERROR("t=%.9g s: %s: the %s of '%s' is read while its %s is not active (FMI-3 §2.2.8.3).", bus->time,
+                 function, rx ? "Rx_Data" : "Tx_Data", bus_node_name(bus, node), rx ? "Rx_Clock" : "Tx_Clock");
+    return false;
+}
+
+
 fmi3Status bus_get_binary(bus_t *bus, fmi3ValueReference vr, const fmi3Byte **value, size_t *size) {
     const logger_t *logger = &bus->logger;
     size_t node;
+
+    switch (bus_lookup(bus, vr, &node)) {
+    case VR_RX_DATA:
+    case VR_TX_DATA:
+        if (!clocked_access(bus, node, vr, "fmi3GetBinary"))
+            return fmi3Error;
+        break;
+    default:
+        break;
+    }
 
     switch (bus_lookup(bus, vr, &node)) {
     case VR_RX_DATA:

@@ -31,6 +31,7 @@ bus type.
 
 | Bus | Parameter | Type | Default | Description |
 |---|---|---|---|---|
+| CAN, LIN, Ethernet, FlexRay | `STRICT` | boolean | `true` | A rule of the bus broken by a Network FMU (incompatible bit rates, missing configuration, two LIN commanders...) stops the simulation (`true`), or is answered with a warning and a `Format Error`, the operation being ignored (`false`). |
 | CAN | `CAN_BAUDRATE` | integer | 500000 | Bit rate of Classical CAN and of the arbitration phase, in bit/s. |
 | | `CAN_FD_BAUDRATE` | integer | 2000000 | Bit rate of the data phase of CAN FD. |
 | | `CAN_XL_BAUDRATE` | integer | 10000000 | Bit rate of the data phase of CAN XL. |

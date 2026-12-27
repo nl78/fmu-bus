@@ -53,6 +53,15 @@ extra:
 
 plugins:
   - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [.]
+          options:
+            show_source: false
+            show_root_heading: true
+            heading_level: 3
+            members_order: source
 
 markdown_extensions:
   - admonition
@@ -68,7 +77,11 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
 
@@ -76,14 +89,23 @@ nav:
   - Home: index.md
   - Usage:
     - Getting started: getting-started.md
+    - Integrate the Bus Simulation: integration-guide.md
     - Graphical interface: gui.md
     - Demo: demo.md
     - Description of the network: description.md
+    - Import of a database: import.md
     - FMI interface: fmi-interface.md
+    - Conformance: conformance.md
+    - Limitations: limitations.md
+    - FAQ: faq.md
   - Buses:
     - CAN, CAN FD, CAN XL: buses/can.md
     - LIN: buses/lin.md
     - Ethernet: buses/ethernet.md
     - FlexRay: buses/flexray.md
     - Ideal bus: buses/ideal.md
-  - Development: development.md
+  - Development:
+    - Overview: development.md
+    - Architecture: architecture.md
+    - Engines: engines.md
+    - Python API: api.md

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only AND LicenseRef-fmu-bus-runtime-exception (LICENSE.md, RUNTIME-EXCEPTION.md) */
 #include <stdlib.h>
 #include <string.h>
 
@@ -45,6 +46,7 @@ typedef struct {
 
 typedef struct {
     can_node_t                          *nodes;
+    size_t                              nb_nodes;
     double                              rates[NB_RATES];
     fmi3LsBusCanBaudrate                configured[NB_RATES];   /* rate configured by the nodes, 0 if none */
 
@@ -194,8 +196,8 @@ static void drop_first(can_node_t *node) {
                           E N D   O F   F R A M E
 ----------------------------------------------------------------------------*/
 
-/* Bus Error of a frame to every Bus Terminal. BIT_ERROR and ACK_ERROR are detected by the sender, the others by the
-   first other node that is not BUS_OFF. */
+/* Bus Error of a frame to every Bus Terminal but the BUS_OFF ones. BIT_ERROR and ACK_ERROR are detected by the
+   sender, the others by the first other node that is not BUS_OFF. */
 static int bus_error(bus_t *bus, can_t *can, fmi3LsBusCanId id, fmi3LsBusCanErrorCode code) {
     const logger_t *logger = bus_logger(bus);
     size_t primary = can->sender;
@@ -217,6 +219,8 @@ static int bus_error(bus_t *bus, can_t *can, fmi3LsBusCanId id, fmi3LsBusCanErro
     for (size_t i = 0; i < bus_nb_nodes(bus); i += 1) {
         const fmi3LsBusCanErrorFlag flag = (i == primary) ? FMI3_LS_BUS_CAN_BUSERROR_PARAM_ERROR_FLAG_PRIMARY_ERROR_FLAG
                                                           : FMI3_LS_BUS_CAN_BUSERROR_PARAM_ERROR_FLAG_SECONDARY_ERROR_FLAG;
+        if (i != can->sender && can->nodes[i].status == FMI3_LS_BUS_CAN_STATUS_PARAM_STATUS_KIND_BUS_OFF)
+            continue;                               /* a BUS_OFF node takes no part in the bus */
         if (send_bus_error(bus, i, id, code, flag, i == can->sender))
             return -1;
     }
@@ -262,7 +266,8 @@ static engine_status_t end_of_frame(bus_t *bus, can_t *can) {
             return ENGINE_ERROR;
     } else {
         for (size_t i = 0; i < bus_nb_nodes(bus); i += 1) {
-            if (i != can->sender && deliver(bus, i, frame->operation, frame->size))
+            if (i != can->sender && can->nodes[i].status != FMI3_LS_BUS_CAN_STATUS_PARAM_STATUS_KIND_BUS_OFF &&
+                deliver(bus, i, frame->operation, frame->size))
                 return ENGINE_ERROR;
         }
         if (bus_notifications(bus) && send_confirm(bus, can->sender, frame->frame.id))
@@ -423,10 +428,9 @@ static engine_status_t receive_configuration(bus_t *bus, can_t *can, size_t node
         rate = (type == FMI3_LS_BUS_CAN_CONFIG_PARAM_TYPE_CAN_BAUDRATE) ? RATE_NOMINAL :
                (type == FMI3_LS_BUS_CAN_CONFIG_PARAM_TYPE_CANFD_BAUDRATE) ? RATE_FD : RATE_XL;
         if (can->configured[rate] && can->configured[rate] != baudrate) {
-            LOGGER_ERROR("t=%.9g s: '%s' configures %s = %u bit/s, incompatible with the %u bit/s configured before.",
-                         bus_time(bus), bus_node_name(bus, node), rate_names[rate], (unsigned)baudrate,
-                         (unsigned)can->configured[rate]);
-            return ENGINE_ERROR;
+            return bus_rule_broken(bus, "t=%.9g s: '%s' configures %s = %u bit/s, incompatible with the %u bit/s "
+                                   "configured before.", bus_time(bus), bus_node_name(bus, node), rate_names[rate],
+                                   (unsigned)baudrate, (unsigned)can->configured[rate]);
         }
         can->configured[rate] = baudrate;
         can->rates[rate] = baudrate;
@@ -475,6 +479,11 @@ static engine_status_t receive_status(bus_t *bus, can_t *can, size_t node, const
         const bool on_the_wire = can->transmitting && can->sender == node && bus_time(bus) > can->start;
         while (n->count > (on_the_wire ? 1u : 0u))
             drop_first(n);
+        if (can->transmitting && can->sender == node && !on_the_wire) {
+            /* Its frame won an arbitration that has not started yet: the arbitration is done again without it. */
+            bus_cancel_timer(bus, TIMER_END_OF_FRAME);
+            can->transmitting = false;
+        }
     }
     return schedule(bus, can);
 }
@@ -528,7 +537,7 @@ static void can_destroy(void *state) {
     if (!can)
         return;
     if (can->nodes) {
-        for (size_t i = 0; can->nodes[i].status != 0; i += 1) {     /* the array ends with a zeroed node */
+        for (size_t i = 0; i < can->nb_nodes; i += 1) {
             while (can->nodes[i].count)
                 drop_first(&can->nodes[i]);
             free(can->nodes[i].pending);
@@ -546,9 +555,10 @@ static engine_status_t can_create(bus_t *bus, void **state) {
     *state = can;
     if (!can)
         return ENGINE_ERROR;
-    can->nodes = calloc(bus_nb_nodes(bus) + 1, sizeof(*can->nodes));
+    can->nodes = calloc(bus_nb_nodes(bus), sizeof(*can->nodes));
     if (!can->nodes)
         return ENGINE_ERROR;
+    can->nb_nodes = bus_nb_nodes(bus);
     for (size_t i = 0; i < bus_nb_nodes(bus); i += 1) {
         can->nodes[i].status = FMI3_LS_BUS_CAN_STATUS_PARAM_STATUS_KIND_ERROR_ACTIVE;
         can->nodes[i].behavior = FMI3_LS_BUS_CAN_CONFIG_PARAM_ARBITRATION_LOST_BEHAVIOR_BUFFER_AND_RETRANSMIT;
@@ -565,11 +575,11 @@ static engine_status_t can_create(bus_t *bus, void **state) {
 }
 
 
-static engine_status_t can_timer(bus_t *bus, void *state, size_t node, int id) {
+static engine_status_t can_timer(bus_t *bus, void *state, size_t node, long long id) {
     can_t *can = state;
 
     (void)node;
-    if (id == TIMER_END_OF_FRAME && can->transmitting)
+    if (id == TIMER_END_OF_FRAME && can->transmitting && can->nodes[can->sender].count > 0)
         return end_of_frame(bus, can);
     return ENGINE_OK;
 }

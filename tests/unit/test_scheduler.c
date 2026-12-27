@@ -1,3 +1,4 @@
+#include <math.h>
 #include <string.h>
 
 #include "scheduler.h"
@@ -29,7 +30,7 @@ int test_scheduler_order(void) {
     TEST_ASSERT_EQUAL_INT(0, size);
 
     /* Both operations of 1 s, in their order of insertion, within the tolerance */
-    TEST_ASSERT_EQUAL_INT(0, delivery_queue_pop_due(&queue, 1.0 - SCHEDULER_TOLERANCE / 2, buffer, sizeof(buffer),
+    TEST_ASSERT_EQUAL_INT(0, delivery_queue_pop_due(&queue, 1.0 - scheduler_tolerance(1.0) / 2, buffer, sizeof(buffer),
                                                     &size));
     TEST_ASSERT_EQUAL_INT(2, size);
     TEST_ASSERT(memcmp(buffer, "AB", 2) == 0);
@@ -85,5 +86,24 @@ int test_scheduler_timers(void) {
     TEST_ASSERT(!timer_queue_pop_due(&queue, 1.0, &timer));
 
     timer_queue_clear(&queue);
+    return 0;
+}
+
+
+/* The tolerance is relative at large times: it stays above the resolution of a double. */
+int test_scheduler_tolerance(void) {
+    const double times[] = { 0.0, 1.0, 1e5, 1e6, 1e7, 1e9 };
+
+    TEST_ASSERT(scheduler_tolerance(1.0) == SCHEDULER_TOLERANCE_ABSOLUTE);
+    TEST_ASSERT(scheduler_tolerance(-1.0) == SCHEDULER_TOLERANCE_ABSOLUTE);
+    TEST_ASSERT(scheduler_tolerance(1e7) == 1e7 * SCHEDULER_TOLERANCE_RELATIVE);
+    for (size_t i = 0; i < sizeof(times) / sizeof(times[0]); i += 1) {
+        const double t = times[i];
+        const double next = nextafter(nextafter(t, 2 * t + 1), 2 * t + 1);     /* two ULPs later */
+
+        TEST_ASSERT(scheduler_is_due(next, t));                                 /* the same time instant */
+        TEST_ASSERT(scheduler_is_due(t, next));
+        TEST_ASSERT(!scheduler_is_due(t + 2 * scheduler_tolerance(t), t));      /* a later one */
+    }
     return 0;
 }

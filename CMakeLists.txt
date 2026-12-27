@@ -12,6 +12,8 @@ set(CMAKE_C_EXTENSIONS OFF)
 include(CTest)
 
 option(FMU_BUS_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer (tests)" OFF)
+option(FMU_BUS_FUZZ "Build the libFuzzer targets of tests/fuzz (clang)" OFF)
+option(FMU_BUS_COVERAGE "Build with the coverage instrumentation of gcov (tests; report with gcovr)" OFF)
 
 # fmu_bus_flags: compilation settings shared by the runtime and its tests.
 add_library(fmu_bus_flags INTERFACE)
@@ -27,6 +29,10 @@ else()
     if(FMU_BUS_SANITIZE)
         target_compile_options(fmu_bus_flags INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(fmu_bus_flags INTERFACE -fsanitize=address,undefined)
+    endif()
+    if(FMU_BUS_COVERAGE)
+        target_compile_options(fmu_bus_flags INTERFACE --coverage -O0)
+        target_link_options(fmu_bus_flags INTERFACE --coverage)
     endif()
 endif()
 
@@ -79,10 +85,13 @@ else()
 endif()
 set(FMU_BUS_PLATFORM "${_arch}-${_sys}" CACHE STRING "FMI 3.0 platform tuple of the runtime")
 
-# cmake --install <build dir>: the runtime is copied into the Python package, where the generator takes it.
+# cmake --install <build dir>: the runtime is copied into the Python package, where the generator takes it, or into
+# FMU_BUS_INSTALL_DIR/<platform>.
+set(FMU_BUS_INSTALL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/fmu_bus/resources" CACHE PATH
+    "Directory of the runtimes by platform (default: the resources of the Python package)")
 install(TARGETS fmu_bus
-        LIBRARY DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/fmu_bus/resources/${FMU_BUS_PLATFORM}
-        RUNTIME DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/fmu_bus/resources/${FMU_BUS_PLATFORM}
+        LIBRARY DESTINATION ${FMU_BUS_INSTALL_DIR}/${FMU_BUS_PLATFORM}
+        RUNTIME DESTINATION ${FMU_BUS_INSTALL_DIR}/${FMU_BUS_PLATFORM}
         ARCHIVE DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/import)    # import library of the DLL: not shipped
 
 # -----------------------------------------------------------------------------
@@ -113,4 +122,23 @@ if(BUILD_TESTING)
         TEST_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}"
     )
     add_test(NAME fmu_bus_tests COMMAND fmu_bus_tests)
+
+    # Fuzz targets (tests/fuzz): with FMU_BUS_FUZZ (clang), libFuzzer binaries; else, and in CTest, a driver of
+    # random inputs of a fixed seed.
+    foreach(_target config fmi)
+        set(_sources ${FMU_BUS_SOURCES} tests/fuzz/fuzz_${_target}.c)
+        add_executable(fuzz_${_target}_standalone ${_sources} tests/fuzz/standalone.c)
+        target_link_libraries(fuzz_${_target}_standalone PRIVATE fmu_bus_flags)
+        target_compile_definitions(fuzz_${_target}_standalone PRIVATE
+            FUZZ_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/data")
+        add_test(NAME fuzz_${_target} COMMAND fuzz_${_target}_standalone -runs 2000)
+        if(FMU_BUS_FUZZ)
+            add_executable(fuzz_${_target} ${_sources})
+            target_link_libraries(fuzz_${_target} PRIVATE fmu_bus_flags)
+            target_compile_options(fuzz_${_target} PRIVATE -fsanitize=fuzzer)
+            target_link_options(fuzz_${_target} PRIVATE -fsanitize=fuzzer)
+            target_compile_definitions(fuzz_${_target} PRIVATE
+                FUZZ_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/data")
+        endif()
+    endforeach()
 endif()

@@ -31,6 +31,14 @@ def test_default_name():
         parse(data, "2bus")
 
 
+def test_name_with_parameters():
+    # The parameters do not change the name of the FMU, given or taken from the file.
+    data = {"name": "Powertrain", "bus": "CAN", "nodes": ["A"], "parameters": {"CAN_BAUDRATE": 250000}}
+    assert parse(data).name == "Powertrain"
+    del data["name"]
+    assert parse(data, "FromFile").name == "FromFile"
+
+
 @pytest.mark.parametrize("text, name", [("CanBus", "CanBus"), ("my-bus", "my_bus"), ("2-can", "_2_can"),
                                         ("bus.v2", "bus_v2"), ("", "_")])
 def test_identifier(text, name):

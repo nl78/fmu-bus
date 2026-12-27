@@ -10,7 +10,8 @@ aPhyType names it: `10BASE-T1S` is 10 Mbit/s, `1000BASE-T1` 1 Gbit/s, `2.5GBASE-
 
 At its start, the Bus Simulation sends to every node a `Configuration` with this PHY (MDI mode `NONE`). Each node must
 send its `Configuration` before its first `Transmit`, and its list of supported PHYs must hold the one of the segment:
-otherwise the simulation stops (`fmi3Error`). The `Configuration` of the nodes is not forwarded.
+otherwise the simulation stops (`fmi3Error`; a warning and a `Format Error` with
+[`STRICT`](../description.md#parameters) `false`). The `Configuration` of the nodes is not forwarded.
 
 ## Frames
 

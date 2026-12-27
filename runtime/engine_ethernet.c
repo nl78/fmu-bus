@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only AND LicenseRef-fmu-bus-runtime-exception (LICENSE.md, RUNTIME-EXCEPTION.md) */
 #include <stdlib.h>
 #include <string.h>
 
@@ -62,6 +63,7 @@ typedef struct {
 
 typedef struct {
     eth_node_t          *nodes;
+    size_t              nb_nodes;
     const char          *phy;
     double              rate;
     double              collision_window;   /* bits */
@@ -338,7 +340,7 @@ static engine_status_t multidrop_transmit(bus_t *bus, eth_t *eth, size_t node, e
         return send_bus_error(bus, node, FMI3_LS_BUS_ETHERNET_BUS_ERROR_CODE_MEDIUM_BUSY, true) ? ENGINE_ERROR
                                                                                                  : ENGINE_OK;
     }
-    if (now < eth->idle - SCHEDULER_TOLERANCE)       /* inter-frame gap */
+    if (now < eth->idle - scheduler_tolerance(now))  /* inter-frame gap */
         return send_bus_error(bus, node, FMI3_LS_BUS_ETHERNET_BUS_ERROR_CODE_MEDIUM_BUSY, true) ? ENGINE_ERROR
                                                                                                  : ENGINE_OK;
 
@@ -358,7 +360,6 @@ static engine_status_t multidrop_transmit(bus_t *bus, eth_t *eth, size_t node, e
 
 static engine_status_t receive_transmit(bus_t *bus, eth_t *eth, size_t node, const unsigned char *operation,
                                         size_t size) {
-    const logger_t *logger = bus_logger(bus);
     fmi3LsBusEthernetOperationTransmit op;
     eth_frame_t frame;
     engine_status_t status;
@@ -371,9 +372,8 @@ static engine_status_t receive_transmit(bus_t *bus, eth_t *eth, size_t node, con
         (is_continuation(op.startDelimiter) ? op.fragmentCounter > 3 : op.fragmentCounter != 0))
         return ENGINE_FORMAT_ERROR;
     if (!eth->nodes[node].configured) {
-        LOGGER_ERROR("t=%.9g s: '%s' transmits before sending its Configuration.", bus_time(bus),
-                     bus_node_name(bus, node));
-        return ENGINE_ERROR;
+        return bus_rule_broken(bus, "t=%.9g s: '%s' transmits before sending its Configuration.", bus_time(bus),
+                               bus_node_name(bus, node));
     }
 
     read_error_input(bus, eth);
@@ -406,7 +406,6 @@ static engine_status_t receive_transmit(bus_t *bus, eth_t *eth, size_t node, con
 /* Configuration of a node: its list of supported PHYs must hold the one of the segment. */
 static engine_status_t receive_configuration(bus_t *bus, eth_t *eth, size_t node, const unsigned char *operation,
                                              size_t size) {
-    const logger_t *logger = bus_logger(bus);
     const size_t fixed = sizeof(fmi3LsBusOperationHeader) + 1 + 1 + sizeof(fmi3LsBusEthernetPhyTypeLength);
     fmi3LsBusEthernetPhyTypeLength length;
     const char *phys;
@@ -426,9 +425,8 @@ static engine_status_t receive_configuration(bus_t *bus, eth_t *eth, size_t node
             supported = true;
     }
     if (!supported) {
-        LOGGER_ERROR("t=%.9g s: '%s' does not support the PHY %s of the segment (it uses %s).", bus_time(bus),
-                     bus_node_name(bus, node), eth->phy, phys);
-        return ENGINE_ERROR;
+        return bus_rule_broken(bus, "t=%.9g s: '%s' does not support the PHY %s of the segment (it uses %s).",
+                               bus_time(bus), bus_node_name(bus, node), eth->phy, phys);
     }
     eth->nodes[node].configured = true;
     return ENGINE_OK;
@@ -468,7 +466,7 @@ static engine_status_t ethernet_receive(bus_t *bus, void *state, size_t node, co
 }
 
 
-static engine_status_t ethernet_timer(bus_t *bus, void *state, size_t node, int id) {
+static engine_status_t ethernet_timer(bus_t *bus, void *state, size_t node, long long id) {
     eth_t *eth = state;
 
     if (eth->multidrop)
@@ -487,7 +485,7 @@ static void ethernet_destroy(void *state) {
     if (!eth)
         return;
     if (eth->nodes) {
-        for (size_t i = 0; eth->nodes[i].idle >= 0.0; i += 1) {     /* the array ends with idle = -1 */
+        for (size_t i = 0; i < eth->nb_nodes; i += 1) {
             for (size_t j = 0; j < eth->nodes[i].count; j += 1)
                 free(eth->nodes[i].queue[j].operation);
             free(eth->nodes[i].queue);
@@ -508,10 +506,10 @@ static engine_status_t ethernet_create(bus_t *bus, void **state) {
     *state = eth;
     if (!eth)
         return ENGINE_ERROR;
-    eth->nodes = calloc(nb_nodes + 1, sizeof(*eth->nodes));
+    eth->nodes = calloc(nb_nodes, sizeof(*eth->nodes));
     if (!eth->nodes)
         return ENGINE_ERROR;
-    eth->nodes[nb_nodes].idle = -1.0;
+    eth->nb_nodes = nb_nodes;
     eth->phy = phy ? phy : "100BASE-T1";
     if (phy_rate(eth->phy, &eth->rate)) {
         LOGGER_ERROR("The bit rate of the PHY '%s' (ETHERNET_PHY) is unknown: expected <rate>[G]BASE-...", eth->phy);

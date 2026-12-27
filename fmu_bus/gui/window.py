@@ -7,13 +7,16 @@ from pathlib import Path
 from PySide6.QtCore import QDir, Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QFormLayout, QGroupBox,
-                               QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QMessageBox, QPushButton, QScrollArea,
-                               QSplitter, QTableWidget, QTableWidgetItem, QTextBrowser, QVBoxLayout, QWidget)
+                               QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLayout, QLineEdit, QMessageBox,
+                               QPushButton,
+                               QScrollArea, QSplitter, QTableWidget, QTableWidgetItem, QTextBrowser, QVBoxLayout,
+                               QWidget)
 
 from .. import __version__
 from ..buses import BUS_TYPES
 from ..description import DEFAULT_MAX_SIZE, DescriptionError, identifier
 from ..generator import GeneratorError, generate
+from ..importer import DatabaseError, clusters, description, select
 from .model import (BUS_NAMES, DEFAULT_NAME, NETWORK_NAMES, FormState, NodeState, default_text, error_fields,
                     from_json, to_json, validate)
 from .schematic import SchematicView
@@ -84,7 +87,7 @@ class MainWindow(QWidget):
 
         buttons = QHBoxLayout()
         self.bottom_buttons = [_button("New", "info", self.new), _button("Open…", "info", self.open),
-                               _button("Save", "save", self.save)]
+                               _button("Import…", "info", self.import_database), _button("Save", "save", self.save)]
         self.generate_button = _button("Generate FMU…", "modify", self.generate)
         self.bottom_buttons.append(self.generate_button)
         for button in self.bottom_buttons:
@@ -396,6 +399,17 @@ class MainWindow(QWidget):
                                               "JSON description (*.json);;All files (*)")
         return Path(path) if path else None
 
+    def ask_import_path(self) -> Path | None:
+        path, _ = QFileDialog.getOpenFileName(self, "Import a network database", str(self._directory()),
+                                              "Network database (*.dbc *.ldf *.arxml *.xml);;All files (*)")
+        return Path(path) if path else None
+
+    def ask_cluster(self, names: list) -> str | None:
+        name, accepted = QInputDialog.getItem(self, "Import a network database",
+                                              "The database has several clusters. Cluster to import:", names, 0,
+                                              False)
+        return name if accepted else None
+
     def ask_save_path(self) -> Path | None:
         start = self.path or self._directory() / f"{self.state.name or DEFAULT_NAME}.json"
         path, _ = QFileDialog.getSaveFileName(self, "Save the description", str(start), "JSON description (*.json)")
@@ -450,6 +464,37 @@ class MainWindow(QWidget):
         self.message(f"Opened '{path}'.")
         for warning in warnings:
             self.message(f"{warning} It is lost at the next save.", "WARNING")
+        return True
+
+    def import_database(self):
+        if not self.ask_discard():
+            return
+        path = self.ask_import_path()
+        if path is not None:
+            self.import_file(path)
+
+    def import_file(self, path: Path, cluster: str | None = None) -> bool:
+        """The description of a cluster of a network database, asked for when the database has several. It is not
+        saved: the next Save asks for its file."""
+        path = Path(path)
+        try:
+            found = clusters(path)
+            if cluster is None and len(found) > 1:
+                cluster = self.ask_cluster([item.name for item in found])
+                if cluster is None:
+                    return False
+            selected = select(found, cluster)
+            state, _ = from_json(description(selected, path.name))
+        except (DatabaseError, OSError) as error:
+            self.message(f"Cannot import '{path}': {error}", "ERROR")
+            return False
+        self.state = state
+        self.path = None
+        self.saved = to_json(FormState())               # modified: not saved yet
+        self._fill()
+        self.message(f"Imported the {selected.bus} cluster {selected.name} of '{path}'.")
+        for warning in selected.warnings:
+            self.message(warning, "WARNING")
         return True
 
     def save(self) -> bool:

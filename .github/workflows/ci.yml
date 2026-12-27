@@ -1,6 +1,8 @@
-# CI: the runtime built and tested on each platform, the native tests under the sanitizers, then the tests of the
-# generator with every runtime, the integration test with the checker of the FMU Manipulation Toolbox, and the package
-# (one wheel holding the runtime of every platform). Also called by the release workflow.
+# CI: the runtime built and tested on each platform, the native tests under the sanitizers, the fuzz targets, the
+# quality checks (ruff, mypy, clang-tidy, coverage), then the tests of the generator and of the GUI with every
+# runtime, the integration tests (checker of the FMU Manipulation Toolbox and FMPy on every bus type, networks of the
+# demo with the Network FMUs of fmi-ls-bus-examples compiled from their sources), and the package (one wheel holding
+# the runtime of every platform). Also called by the release workflow.
 name: CI
 
 on:
@@ -51,6 +53,62 @@ jobs:
         cmake --build build-asan
         ctest --test-dir build-asan --output-on-failure
 
+  fuzz:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v7
+    - name: libFuzzer targets, one minute each, under the sanitizers
+      env:
+        CC: clang
+        UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
+      run: |
+        cmake -S . -B build-fuzz -DCMAKE_BUILD_TYPE=Debug -DFMU_BUS_SANITIZE=ON -DFMU_BUS_FUZZ=ON
+        cmake --build build-fuzz --target fuzz_config fuzz_fmi
+        mkdir -p corpus/config corpus/fmi
+        for d in tests/unit/data/*/; do cp "$d/fmu_bus.txt" "corpus/config/$(basename "$d").txt"; done
+        ./build-fuzz/fuzz_config -max_total_time=60 corpus/config
+        ./build-fuzz/fuzz_fmi -max_total_time=60 corpus/fmi
+
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@v7
+      with:
+        python-version: ${{ env.NEWEST_PYTHON }}
+        cache: pip
+        cache-dependency-path: pyproject.toml
+    - name: Install the tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e ".[lint,test,import,gui]"
+    - name: ruff and mypy
+      run: |
+        ruff check fmu_bus tests tools demo examples
+        mypy
+    - name: clang-tidy
+      run: |
+        cmake -S . -B build-tidy -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DBUILD_TESTING=OFF
+        clang-tidy -p build-tidy --quiet runtime/*.c
+    - name: Coverage of the runtime (native tests) and of the generator
+      run: |
+        cmake -S . -B build-cov -DCMAKE_BUILD_TYPE=Debug -DFMU_BUS_COVERAGE=ON
+        cmake --build build-cov
+        ctest --test-dir build-cov --output-on-failure
+        mkdir -p coverage
+        gcovr --root . --object-directory build-cov --filter runtime/ --print-summary \
+              --html-details coverage/runtime.html
+        cmake --install build-cov
+        pytest tests/generator tests/importer tests/tools --cov=fmu_bus --cov-report=term --cov-report=html:coverage/python
+    - name: Archive the coverage reports
+      uses: actions/upload-artifact@v7
+      with:
+        name: coverage
+        path: ${{ github.workspace }}/coverage
+        retention-days: 7
+
   tests:
     needs: [build-native]
     runs-on: ubuntu-24.04
@@ -78,9 +136,15 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install build
-        pip install -e ".[integration]"
-    # The container test is skipped: the Network FMUs of the toolbox are not in its package.
+        pip install -e ".[integration,test-gui,import]"
+    # Qt without display (offscreen) still needs these libraries.
+    - name: Libraries of Qt
+      run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon0 libgl1
+    # The container tests with the Network FMUs of the toolbox are skipped (not in its package); the networks of the
+    # demo compile the Network FMUs of fmi-ls-bus-examples (demo/nodes/original) with gcc.
     - name: Tests
+      env:
+        QT_QPA_PLATFORM: offscreen
       run: pytest -v
     - name: Package
       if: matrix.python-version == env.NEWEST_PYTHON

@@ -1,0 +1,7 @@
+{
+  "name": "BodyLin",
+  "description": "LIN body cluster at 19.2 kbit/s: one commander, two responders",
+  "bus": "LIN",
+  "parameters": {"LIN_BAUDRATE": 19200},
+  "nodes": ["BodyController", "Door", "Seat"]
+}

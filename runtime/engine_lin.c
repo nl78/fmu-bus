@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only AND LicenseRef-fmu-bus-runtime-exception (LICENSE.md, RUNTIME-EXCEPTION.md) */
 #include <stdlib.h>
 #include <string.h>
 
@@ -52,7 +53,6 @@ typedef struct {
     lin_part_t                  response;
     bool                        waiting;        /* a Header was delivered, its Response has not started */
     fmi3LsBusLinID              waiting_id;
-    size_t                      commander;
 
     fmi3Int32                   applied_error;  /* last value of ErrorInjection taken into account */
     fmi3LsBusLinBusErrorCode    pending_error;  /* injected error waiting for its frame part */
@@ -192,7 +192,7 @@ static engine_status_t end_of_header(bus_t *bus, lin_t *lin) {
 
     lin->waiting = true;
     lin->waiting_id = header->id;
-    if (bus_timer(bus, lin->commander, bus_time(bus) + lin->no_response_bits / lin->rate, TIMER_NO_RESPONSE))
+    if (bus_timer(bus, header->sender, bus_time(bus) + lin->no_response_bits / lin->rate, TIMER_NO_RESPONSE))
         return ENGINE_ERROR;
     return ENGINE_OK;
 }
@@ -218,7 +218,7 @@ static engine_status_t end_of_response(bus_t *bus, lin_t *lin) {
 }
 
 
-static engine_status_t lin_timer(bus_t *bus, void *state, size_t node, int id) {
+static engine_status_t lin_timer(bus_t *bus, void *state, size_t node, long long id) {
     lin_t *lin = state;
 
     (void)node;
@@ -292,8 +292,8 @@ static engine_status_t receive_transmit(bus_t *bus, lin_t *lin, size_t node, con
          op.checksumType != FMI3_LS_BUS_LIN_CHECKSUM_TYPE_ENHANCED_CHECKSUM))
         return ENGINE_FORMAT_ERROR;
     if (lin->types[node] == 0) {
-        LOGGER_ERROR("t=%.9g s: '%s' transmits before configuring its NODE_TYPE.", now, bus_node_name(bus, node));
-        return ENGINE_ERROR;
+        return bus_rule_broken(bus, "t=%.9g s: '%s' transmits before configuring its NODE_TYPE.", now,
+                               bus_node_name(bus, node));
     }
 
     switch (op.framePart) {
@@ -301,9 +301,8 @@ static engine_status_t receive_transmit(bus_t *bus, lin_t *lin, size_t node, con
         if (op.dataLength != 0)
             return ENGINE_FORMAT_ERROR;
         if (lin->types[node] != FMI3_LS_BUS_LIN_NODE_TYPE_LIN_COMMANDER) {
-            LOGGER_ERROR("t=%.9g s: '%s' transmits a Header, but it is not the LIN_COMMANDER.", now,
-                         bus_node_name(bus, node));
-            return ENGINE_ERROR;
+            return bus_rule_broken(bus, "t=%.9g s: '%s' transmits a Header, but it is not the LIN_COMMANDER.", now,
+                                   bus_node_name(bus, node));
         }
         lin->waiting = false;
         bus_cancel_timer(bus, TIMER_NO_RESPONSE);
@@ -330,6 +329,9 @@ static engine_status_t receive_transmit(bus_t *bus, lin_t *lin, size_t node, con
             return ENGINE_FORMAT_ERROR;
         if (lin->response.active && now < lin->response.end)
             return collide(bus, lin, &lin->response, TIMER_END_OF_RESPONSE, bits);
+        if (lin->header.active && now < lin->header.end)
+            /* The Header on the bus is destroyed: one IDENTIFIER_PARITY_ERROR at the end of the last part. */
+            return collide(bus, lin, &lin->header, TIMER_END_OF_HEADER, bits);
         if (!lin->waiting || op.id != lin->waiting_id) {
             LOGGER_WARNING("t=%.9g s: '%s' transmits a Response to the ID %u, which no Header waits for: ignored.",
                            now, bus_node_name(bus, node), (unsigned)op.id);
@@ -348,7 +350,6 @@ static engine_status_t receive_transmit(bus_t *bus, lin_t *lin, size_t node, con
 
 static engine_status_t receive_configuration(bus_t *bus, lin_t *lin, size_t node, const unsigned char *operation,
                                              size_t size) {
-    const logger_t *logger = bus_logger(bus);
     const size_t header = sizeof(fmi3LsBusOperationHeader);
 
     if (size < header + 1)
@@ -363,10 +364,9 @@ static engine_status_t receive_configuration(bus_t *bus, lin_t *lin, size_t node
         if (baudrate == 0)
             return ENGINE_FORMAT_ERROR;
         if (lin->configured && lin->configured != baudrate) {
-            LOGGER_ERROR("t=%.9g s: '%s' configures BAUDRATE = %u bit/s, incompatible with the %u bit/s configured "
-                         "before.", bus_time(bus), bus_node_name(bus, node), (unsigned)baudrate,
-                         (unsigned)lin->configured);
-            return ENGINE_ERROR;
+            return bus_rule_broken(bus, "t=%.9g s: '%s' configures BAUDRATE = %u bit/s, incompatible with the %u "
+                                   "bit/s configured before.", bus_time(bus), bus_node_name(bus, node),
+                                   (unsigned)baudrate, (unsigned)lin->configured);
         }
         lin->configured = baudrate;
         lin->rate = baudrate;
@@ -381,12 +381,10 @@ static engine_status_t receive_configuration(bus_t *bus, lin_t *lin, size_t node
         if (type == FMI3_LS_BUS_LIN_NODE_TYPE_LIN_COMMANDER) {
             for (size_t i = 0; i < bus_nb_nodes(bus); i += 1) {
                 if (i != node && lin->types[i] == FMI3_LS_BUS_LIN_NODE_TYPE_LIN_COMMANDER) {
-                    LOGGER_ERROR("t=%.9g s: '%s' and '%s' are both LIN_COMMANDER.", bus_time(bus),
-                                 bus_node_name(bus, i), bus_node_name(bus, node));
-                    return ENGINE_ERROR;
+                    return bus_rule_broken(bus, "t=%.9g s: '%s' and '%s' are both LIN_COMMANDER.", bus_time(bus),
+                                           bus_node_name(bus, i), bus_node_name(bus, node));
                 }
             }
-            lin->commander = node;
         }
         lin->types[node] = type;
         return ENGINE_OK;

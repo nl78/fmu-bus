@@ -1,0 +1,7 @@
+{
+  "name": "Powertrain",
+  "description": "Powertrain CAN FD: 500 kbit/s arbitration, 2 Mbit/s data",
+  "bus": "CAN",
+  "parameters": {"CAN_BAUDRATE": 500000, "CAN_FD_BAUDRATE": 2000000},
+  "nodes": ["Engine", "Gearbox", "Brake", {"name": "Gateway", "maxSize": 8192}]
+}

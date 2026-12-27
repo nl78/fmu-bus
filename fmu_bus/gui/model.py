@@ -1,6 +1,7 @@
 """State of the form of the GUI, and the JSON description it reads and writes. No Qt here."""
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from ..buses import BUS_TYPES
 from ..description import DEFAULT_MAX_SIZE, DescriptionError, load_schema, parse
@@ -82,7 +83,7 @@ def _parameter_text(value) -> str:
 
 def to_json(state: FormState) -> dict:
     """The JSON description of the form: busNotifications always written, empty fields left out."""
-    data = {"name": state.name} if state.name else {}
+    data: dict[str, Any] = {"name": state.name} if state.name else {}
     if state.description:
         data["description"] = state.description
     data["bus"] = state.bus

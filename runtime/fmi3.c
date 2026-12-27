@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only AND LicenseRef-fmu-bus-runtime-exception (LICENSE.md, RUNTIME-EXCEPTION.md) */
 #include <string.h>
 
 #include "fmi3Functions.h"
@@ -7,6 +8,10 @@
 /*
  * FMI 3.0 entry points of the Bus Simulation FMU: Co-Simulation with Event Mode only. The functions of the other
  * interface types and of the capabilities the FMU does not have answer fmi3Error.
+ *
+ * State machine of FMI 3.0.2 (§2.3, §4.2): a function called in a state where it is not allowed answers fmi3Error,
+ * and a function that answers fmi3Error moves the FMU to the state Terminated (§2.3.1), where only fmi3Reset,
+ * fmi3FreeInstance, fmi3SetDebugLogging and the getters remain allowed.
  */
 
 #define BUS(instance)       ((bus_t *)(instance))
@@ -16,8 +21,44 @@
         if (instance) {                                                                                 \
             const logger_t *logger = &BUS(instance)->logger;                                            \
             LOGGER_ERROR("%s is not supported.", function);                                             \
+            BUS(instance)->mode = BUS_MODE_TERMINATED;                                                  \
         }                                                                                               \
         return fmi3Error;                                                                               \
+    } while (0)
+
+
+/* A NULL instance answers fmi3Error, as an unusable one (fmi3Reset failed), with a message. */
+#define CHECK_INSTANCE(instance, function)                                                              \
+    do {                                                                                                \
+        if (!(instance))                                                                                \
+            return fmi3Error;                                                                           \
+        if (BUS(instance)->unusable) {                                                                  \
+            const logger_t *logger = &BUS(instance)->logger;                                            \
+            LOGGER_ERROR("%s: the instance is unusable, fmi3Reset failed.", function);                  \
+            return fmi3Error;                                                                           \
+        }                                                                                               \
+    } while (0)
+
+
+#define IN(mode)            (1u << (mode))
+#define ANY_MODE            (IN(BUS_MODE_INSTANTIATED) | IN(BUS_MODE_INITIALIZATION) | IN(BUS_MODE_EVENT) |         \
+                             IN(BUS_MODE_STEP) | IN(BUS_MODE_TERMINATED))
+#define GETTER_MODES        ANY_MODE
+
+/* The function is allowed in the current state, or answers fmi3Error (and the FMU is Terminated). */
+#define CHECK_MODE(instance, function, modes)                                                           \
+    do {                                                                                                \
+        if (!bus_mode_allowed(BUS(instance), function, modes))                                          \
+            return fmi3Error;                                                                           \
+    } while (0)
+
+/* fmi3Error moves the FMU to Terminated. */
+#define RETURN(instance, status)                                                                        \
+    do {                                                                                                \
+        const fmi3Status _status = (status);                                                            \
+        if (_status == fmi3Error)                                                                       \
+            BUS(instance)->mode = BUS_MODE_TERMINATED;                                                  \
+        return _status;                                                                                 \
     } while (0)
 
 
@@ -25,11 +66,12 @@
 #define NO_VARIABLE(name)                                                                               \
     do {                                                                                                \
         (void)values; (void)nValues;                                                                    \
+        CHECK_INSTANCE(instance, name);                                                                 \
         if (nValueReferences > 0) {                                                                     \
             const logger_t *logger = &BUS(instance)->logger;                                            \
             LOGGER_ERROR("%s: the FMU has no variable of this type (value reference %u).", name,        \
                          (unsigned)valueReferences[0]);                                                 \
-            return fmi3Error;                                                                           \
+            RETURN(instance, fmi3Error);                                                                \
         }                                                                                               \
         return fmi3OK;                                                                                  \
     } while (0)
@@ -48,6 +90,7 @@ fmi3Status fmi3SetDebugLogging(fmi3Instance instance, fmi3Boolean loggingOn, siz
                                const fmi3String categories[]) {
     bool events = (nCategories == 0);
 
+    CHECK_INSTANCE(instance, "fmi3SetDebugLogging");
     for (size_t i = 0; i < nCategories; i += 1) {
         if (strcmp(categories[i], LOG_CATEGORY_EVENTS) == 0)
             events = true;
@@ -114,26 +157,37 @@ void fmi3FreeInstance(fmi3Instance instance) {
 fmi3Status fmi3EnterInitializationMode(fmi3Instance instance, fmi3Boolean toleranceDefined, fmi3Float64 tolerance,
                                        fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime) {
     (void)toleranceDefined; (void)tolerance; (void)stopTimeDefined; (void)stopTime;
-    return bus_enter_initialization(BUS(instance), startTime);
+    CHECK_INSTANCE(instance, "fmi3EnterInitializationMode");
+    CHECK_MODE(instance, "fmi3EnterInitializationMode", IN(BUS_MODE_INSTANTIATED));
+    RETURN(instance, bus_enter_initialization(BUS(instance), startTime));
 }
 
 
 fmi3Status fmi3ExitInitializationMode(fmi3Instance instance) {
-    return bus_exit_initialization(BUS(instance));
+    CHECK_INSTANCE(instance, "fmi3ExitInitializationMode");
+    CHECK_MODE(instance, "fmi3ExitInitializationMode", IN(BUS_MODE_INITIALIZATION));
+    RETURN(instance, bus_exit_initialization(BUS(instance)));
 }
 
 
 fmi3Status fmi3EnterEventMode(fmi3Instance instance) {
-    return bus_enter_event_mode(BUS(instance));
+    CHECK_INSTANCE(instance, "fmi3EnterEventMode");
+    CHECK_MODE(instance, "fmi3EnterEventMode", IN(BUS_MODE_STEP));
+    RETURN(instance, bus_enter_event_mode(BUS(instance)));
 }
 
 
 fmi3Status fmi3Terminate(fmi3Instance instance) {
+    if (!instance)
+        return fmi3Error;
+    CHECK_MODE(instance, "fmi3Terminate", IN(BUS_MODE_EVENT) | IN(BUS_MODE_STEP));
     return bus_terminate(BUS(instance));
 }
 
 
 fmi3Status fmi3Reset(fmi3Instance instance) {
+    if (!instance)
+        return fmi3Error;
     return bus_reset(BUS(instance));
 }
 
@@ -179,11 +233,13 @@ SETTER_NO_VARIABLE(fmi3SetString, fmi3String)
 
 fmi3Status fmi3GetInt32(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences,
                         fmi3Int32 values[], size_t nValues) {
+    CHECK_INSTANCE(instance, "fmi3GetInt32");
+    CHECK_MODE(instance, "fmi3GetInt32", GETTER_MODES);
     if (nValues < nValueReferences)
-        return fmi3Error;
+        RETURN(instance, fmi3Error);
     for (size_t i = 0; i < nValueReferences; i += 1) {
         if (bus_get_int32(BUS(instance), valueReferences[i], &values[i]) != fmi3OK)
-            return fmi3Error;
+            RETURN(instance, fmi3Error);
     }
     return fmi3OK;
 }
@@ -191,11 +247,13 @@ fmi3Status fmi3GetInt32(fmi3Instance instance, const fmi3ValueReference valueRef
 
 fmi3Status fmi3GetFloat64(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences,
                           fmi3Float64 values[], size_t nValues) {
+    CHECK_INSTANCE(instance, "fmi3GetFloat64");
+    CHECK_MODE(instance, "fmi3GetFloat64", GETTER_MODES);
     if (nValues < nValueReferences)
-        return fmi3Error;
+        RETURN(instance, fmi3Error);
     for (size_t i = 0; i < nValueReferences; i += 1) {
         if (bus_get_float64(BUS(instance), valueReferences[i], &values[i]) != fmi3OK)
-            return fmi3Error;
+            RETURN(instance, fmi3Error);
     }
     return fmi3OK;
 }
@@ -203,11 +261,13 @@ fmi3Status fmi3GetFloat64(fmi3Instance instance, const fmi3ValueReference valueR
 
 fmi3Status fmi3GetBoolean(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences,
                           fmi3Boolean values[], size_t nValues) {
+    CHECK_INSTANCE(instance, "fmi3GetBoolean");
+    CHECK_MODE(instance, "fmi3GetBoolean", GETTER_MODES);
     if (nValues < nValueReferences)
-        return fmi3Error;
+        RETURN(instance, fmi3Error);
     for (size_t i = 0; i < nValueReferences; i += 1) {
         if (bus_get_boolean(BUS(instance), valueReferences[i], &values[i]) != fmi3OK)
-            return fmi3Error;
+            RETURN(instance, fmi3Error);
     }
     return fmi3OK;
 }
@@ -215,11 +275,13 @@ fmi3Status fmi3GetBoolean(fmi3Instance instance, const fmi3ValueReference valueR
 
 fmi3Status fmi3SetInt32(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences,
                         const fmi3Int32 values[], size_t nValues) {
+    CHECK_INSTANCE(instance, "fmi3SetInt32");
+    CHECK_MODE(instance, "fmi3SetInt32", IN(BUS_MODE_INSTANTIATED) | IN(BUS_MODE_INITIALIZATION) | IN(BUS_MODE_EVENT));
     if (nValues < nValueReferences)
-        return fmi3Error;
+        RETURN(instance, fmi3Error);
     for (size_t i = 0; i < nValueReferences; i += 1) {
         if (bus_set_int32(BUS(instance), valueReferences[i], values[i]) != fmi3OK)
-            return fmi3Error;
+            RETURN(instance, fmi3Error);
     }
     return fmi3OK;
 }
@@ -227,11 +289,13 @@ fmi3Status fmi3SetInt32(fmi3Instance instance, const fmi3ValueReference valueRef
 
 fmi3Status fmi3GetBinary(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences,
                          size_t valueSizes[], fmi3Binary values[], size_t nValues) {
+    CHECK_INSTANCE(instance, "fmi3GetBinary");
+    CHECK_MODE(instance, "fmi3GetBinary", GETTER_MODES);
     if (nValues < nValueReferences)
-        return fmi3Error;
+        RETURN(instance, fmi3Error);
     for (size_t i = 0; i < nValueReferences; i += 1) {
         if (bus_get_binary(BUS(instance), valueReferences[i], &values[i], &valueSizes[i]) != fmi3OK)
-            return fmi3Error;
+            RETURN(instance, fmi3Error);
     }
     return fmi3OK;
 }
@@ -239,11 +303,13 @@ fmi3Status fmi3GetBinary(fmi3Instance instance, const fmi3ValueReference valueRe
 
 fmi3Status fmi3SetBinary(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences,
                          const size_t valueSizes[], const fmi3Binary values[], size_t nValues) {
+    CHECK_INSTANCE(instance, "fmi3SetBinary");
+    CHECK_MODE(instance, "fmi3SetBinary", IN(BUS_MODE_INITIALIZATION) | IN(BUS_MODE_EVENT));
     if (nValues < nValueReferences)
-        return fmi3Error;
+        RETURN(instance, fmi3Error);
     for (size_t i = 0; i < nValueReferences; i += 1) {
         if (bus_set_binary(BUS(instance), valueReferences[i], values[i], valueSizes[i]) != fmi3OK)
-            return fmi3Error;
+            RETURN(instance, fmi3Error);
     }
     return fmi3OK;
 }
@@ -252,10 +318,12 @@ fmi3Status fmi3SetBinary(fmi3Instance instance, const fmi3ValueReference valueRe
 fmi3Status fmi3GetClock(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences,
                         fmi3Clock values[]) {
     (void)values;
+    CHECK_INSTANCE(instance, "fmi3GetClock");
+    CHECK_MODE(instance, "fmi3GetClock", IN(BUS_MODE_EVENT));
     if (nValueReferences > 0) {
         const logger_t *logger = &BUS(instance)->logger;
         LOGGER_ERROR("fmi3GetClock: the FMU has no output clock (value reference %u).", (unsigned)valueReferences[0]);
-        return fmi3Error;
+        RETURN(instance, fmi3Error);
     }
     return fmi3OK;
 }
@@ -263,9 +331,11 @@ fmi3Status fmi3GetClock(fmi3Instance instance, const fmi3ValueReference valueRef
 
 fmi3Status fmi3SetClock(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences,
                         const fmi3Clock values[]) {
+    CHECK_INSTANCE(instance, "fmi3SetClock");
+    CHECK_MODE(instance, "fmi3SetClock", IN(BUS_MODE_EVENT));
     for (size_t i = 0; i < nValueReferences; i += 1) {
         if (bus_set_clock(BUS(instance), valueReferences[i], values[i]) != fmi3OK)
-            return fmi3Error;
+            RETURN(instance, fmi3Error);
     }
     return fmi3OK;
 }
@@ -354,9 +424,11 @@ fmi3Status fmi3ExitConfigurationMode(fmi3Instance instance) {
 fmi3Status fmi3GetIntervalDecimal(fmi3Instance instance, const fmi3ValueReference valueReferences[],
                                   size_t nValueReferences, fmi3Float64 intervals[],
                                   fmi3IntervalQualifier qualifiers[]) {
+    CHECK_INSTANCE(instance, "fmi3GetIntervalDecimal");
+    CHECK_MODE(instance, "fmi3GetIntervalDecimal", IN(BUS_MODE_INITIALIZATION) | IN(BUS_MODE_EVENT));
     for (size_t i = 0; i < nValueReferences; i += 1) {
         if (bus_get_interval(BUS(instance), valueReferences[i], &intervals[i], &qualifiers[i]) != fmi3OK)
-            return fmi3Error;
+            RETURN(instance, fmi3Error);
     }
     return fmi3OK;
 }
@@ -414,13 +486,15 @@ fmi3Status fmi3UpdateDiscreteStates(fmi3Instance instance, fmi3Boolean *discrete
                                     fmi3Boolean *terminateSimulation, fmi3Boolean *nominalsOfContinuousStatesChanged,
                                     fmi3Boolean *valuesOfContinuousStatesChanged, fmi3Boolean *nextEventTimeDefined,
                                     fmi3Float64 *nextEventTime) {
+    CHECK_INSTANCE(instance, "fmi3UpdateDiscreteStates");
+    CHECK_MODE(instance, "fmi3UpdateDiscreteStates", IN(BUS_MODE_EVENT));
     *discreteStatesNeedUpdate = fmi3False;
     *terminateSimulation = fmi3False;
     *nominalsOfContinuousStatesChanged = fmi3False;
     *valuesOfContinuousStatesChanged = fmi3False;
     *nextEventTimeDefined = fmi3False;          /* the time events are the ticks of the Tx_Clocks */
     *nextEventTime = 0.0;
-    return bus_update_discrete_states(BUS(instance));
+    RETURN(instance, bus_update_discrete_states(BUS(instance)));
 }
 
 
@@ -487,7 +561,9 @@ fmi3Status fmi3GetNumberOfContinuousStates(fmi3Instance instance, size_t *nConti
 ----------------------------------------------------------------------------*/
 
 fmi3Status fmi3EnterStepMode(fmi3Instance instance) {
-    return bus_enter_step_mode(BUS(instance));
+    CHECK_INSTANCE(instance, "fmi3EnterStepMode");
+    CHECK_MODE(instance, "fmi3EnterStepMode", IN(BUS_MODE_EVENT));
+    RETURN(instance, bus_enter_step_mode(BUS(instance)));
 }
 
 fmi3Status fmi3GetOutputDerivatives(fmi3Instance instance, const fmi3ValueReference valueReferences[],
@@ -502,10 +578,12 @@ fmi3Status fmi3DoStep(fmi3Instance instance, fmi3Float64 currentCommunicationPoi
                       fmi3Boolean *eventHandlingNeeded, fmi3Boolean *terminateSimulation, fmi3Boolean *earlyReturn,
                       fmi3Float64 *lastSuccessfulTime) {
     (void)noSetFMUStatePriorToCurrentPoint;
+    CHECK_INSTANCE(instance, "fmi3DoStep");
+    CHECK_MODE(instance, "fmi3DoStep", IN(BUS_MODE_STEP));
     *terminateSimulation = fmi3False;
     *earlyReturn = fmi3False;
-    return bus_do_step(BUS(instance), currentCommunicationPoint, communicationStepSize, eventHandlingNeeded,
-                       lastSuccessfulTime);
+    RETURN(instance, bus_do_step(BUS(instance), currentCommunicationPoint, communicationStepSize,
+                                 eventHandlingNeeded, lastSuccessfulTime));
 }
 
 fmi3Status fmi3ActivateModelPartition(fmi3Instance instance, fmi3ValueReference clockReference,

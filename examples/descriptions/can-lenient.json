@@ -1,0 +1,7 @@
+{
+  "name": "CanLenient",
+  "description": "CAN bus that answers the rules broken by the nodes with a Format Error, without stopping",
+  "bus": "CAN",
+  "parameters": {"STRICT": false},
+  "nodes": ["Node1", "Node2"]
+}

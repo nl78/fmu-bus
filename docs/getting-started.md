@@ -27,7 +27,8 @@ cmake --install build --config Release
 
 The library lands in `fmu_bus/resources/<platform>/fmu_bus.<ext>`, `<platform>` being the platform tuple of FMI 3.0
 (for instance `aarch64-darwin`). The generator embeds every platform found there into the FMU: a local build holds the
-runtime of its own platform only.
+runtime of its own platform only. `cmake -S . -B build -DFMU_BUS_INSTALL_DIR=<directory>` installs it into
+`<directory>/<platform>/` instead.
 
 ## Install the generator from the sources
 
@@ -41,16 +42,27 @@ python3 -m venv .venv
 ## Generate an FMU
 
 ```
-fmu-bus <description.json> [-o <output.fmu>]
+fmu-bus <description.json> [-o <output.fmu>] [--platform <platform>]... [--check | --dump-config]
 ```
 
 Without `-o`, the FMU is written in the current directory: `<name>.fmu` when the description has a `name`, else
 under the name of the description (`can.json` gives `can.fmu`). Without `name` in the description, the
 `modelIdentifier` of the FMU is the name of its file, as a C identifier (`2-can.fmu` gives `_2_can`).
 
+| Option | |
+|---|---|
+| `-o`, `--output` | FMU to write. |
+| `--platform` | Platform tuple of the binaries to embed (`x86_64-linux`...), repeatable; default: every platform of the package. A platform the package has no runtime of is an error. |
+| `--check` | Check the description and the platforms, print what would be written, write nothing. |
+| `--dump-config` | Print the configuration of the runtime (`resources/fmu_bus.txt`), write nothing. |
+
+The FMU is written to a temporary file next to it, then renamed: a failure leaves no partial FMU. With the environment
+variable [`SOURCE_DATE_EPOCH`](https://reproducible-builds.org/specs/source-date-epoch/) (seconds since 1970), its
+date and the dates of its files are this one: the same description gives the same FMU, byte for byte.
+
 | Exit code | Meaning |
 |---|---|
-| 0 | FMU written |
+| 0 | FMU written, or description checked |
 | 1 | invalid description, or FMU not written (for instance no runtime in the package) |
 | 2 | invalid command line |
 
@@ -60,6 +72,17 @@ An invalid description is reported with the location of each error:
 fmu-bus: invalid description 'bus.json':
 nodes/1: 'Node 2' is not valid under any of the given schemas
 ```
+
+## Import a network database
+
+```
+pip install 'fmu-bus[import]'
+fmu-bus-import vehicle.arxml --list                 # the clusters
+fmu-bus-import vehicle.arxml --cluster Powertrain   # writes Powertrain.json
+```
+
+See [Import of a database](import.md). Descriptions of every bus type are in `examples/descriptions/` of the
+repository.
 
 ## Graphical interface
 
@@ -96,6 +119,8 @@ fmucontainer -container network.json -fmi 3
     them by their path, for instance `EthBus.Node1`.
 
 `fmutool -input bus.fmu -check` checks the generated FMU against FMI 3.0 and FMI-LS-BUS.
+
+To drive the FMU with your own importer, follow [Integrate the Bus Simulation](integration-guide.md).
 
 ## Try the demo
 

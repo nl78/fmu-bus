@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only AND LicenseRef-fmu-bus-runtime-exception (LICENSE.md, RUNTIME-EXCEPTION.md) */
 #ifndef BUS_H
 #define BUS_H
 
@@ -50,6 +51,8 @@ typedef struct bus_s {
     node_t              *nodes;
 
     bus_mode_t          mode;
+    bool                unusable;       /* fmi3Reset could not create the engine again */
+    bool                strict;         /* parameter STRICT: a rule broken by a Network FMU stops the simulation */
     double              time;
     unsigned long long  seq;
     timer_queue_t       timers;
@@ -60,6 +63,7 @@ typedef struct bus_s {
 } bus_t;
 
 /* FMI side */
+extern bool bus_mode_allowed(bus_t *bus, const char *function, unsigned modes);
 extern bus_t *bus_new(const char *instance_name, const char *token, const char *resource_path,
                       fmi3InstanceEnvironment environment, fmi3LogMessageCallback log_message, bool debug);
 extern void bus_free(bus_t *bus);
@@ -90,8 +94,10 @@ static inline const logger_t *bus_logger(const bus_t *bus) { return &bus->logger
 static inline fmi3Int32 bus_error_input(const bus_t *bus) { return bus->error_input; }
 static inline bool bus_notifications(const bus_t *bus) { return bus->config.bus_notifications; }
 extern int bus_deliver(bus_t *bus, size_t node, double time, const void *operation, size_t size);
-extern int bus_timer(bus_t *bus, size_t node, double time, int id);
-extern void bus_cancel_timer(bus_t *bus, int id);
+extern int bus_timer(bus_t *bus, size_t node, double time, long long id);
+extern void bus_cancel_timer(bus_t *bus, long long id);
 extern int bus_parameter_double(const bus_t *bus, const char *name, double default_value, double *value);
+extern engine_status_t bus_rule_broken(const bus_t *bus, const char *format, ...)
+    __attribute__((__format__(__printf__, 2, 3)));
 
 #endif

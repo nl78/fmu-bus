@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - integration
-  # Validate the documentation build on pull requests that touch the docs, the mkdocs config or this workflow.
+  # Validate the documentation build on pull requests that touch the docs, the mkdocs config or this workflow, or the
+  # docstrings of the Python API page.
   pull_request:
     paths:
       - "docs/**"
+      - "fmu_bus/**"
       - "mkdocs.yml"
       - ".github/workflows/make_doc.yml"
   workflow_dispatch:
@@ -39,7 +41,7 @@ jobs:
           path: ~/.cache
           restore-keys: |
             mkdocs-material-
-      - run: pip install mkdocs-material
+      - run: pip install mkdocs-material "mkdocstrings[python]>=0.26"
       - run: mkdocs build --strict
 
   # The site is published to the `gh-pages` branch: the stable documentation (from `main`) at its root, the development
@@ -65,7 +67,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: 3.x
-      - run: pip install mkdocs-material
+      - run: pip install mkdocs-material "mkdocstrings[python]>=0.26"
       - run: mkdocs build
       # Replace the root of `gh-pages`, except the `integration/` folder. `.nojekyll` tells GitHub Pages to serve the
       # files as they are.
@@ -104,7 +106,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: 3.x
-      - run: pip install mkdocs-material
+      - run: pip install mkdocs-material "mkdocstrings[python]>=0.26"
       - run: mkdocs build
       # Replace the `integration/` folder of `gh-pages` only.
       - name: Publish to gh-pages

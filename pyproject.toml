@@ -10,10 +10,12 @@ name = "fmu-bus"
 dynamic = ["version"]
 description = "Generator of FMI-LS-BUS Bus Simulation FMUs (CAN, LIN, Ethernet, FlexRay)"
 readme = "README.md"
-license = "GPL-3.0-only"
+# The runtime embedded in the generated FMUs has an additional permission (RUNTIME-EXCEPTION.md); SPDX has no custom
+# exception after WITH, hence a LicenseRef.
+license = "GPL-3.0-only AND LicenseRef-fmu-bus-runtime-exception"
 # The FMI-LS-BUS headers (BSD 2-Clause) are compiled into the runtime libraries of the package.
 # The style of the GUI and its images come from the FMU Manipulation Toolbox (BSD 2-Clause).
-license-files = ["LICENSE.md", "COPYING", "include/ls-bus/LICENSE.txt",
+license-files = ["LICENSE.md", "COPYING", "RUNTIME-EXCEPTION.md", "include/ls-bus/LICENSE.txt",
                  "fmu_bus/gui/fmu-manipulation-toolbox-LICENSE.txt"]
 requires-python = ">=3.10"
 dependencies = ["jsonschema>=4"]
@@ -34,11 +36,18 @@ test-gui = [
 ]
 # Integration tests with the FMU Manipulation Toolbox (checker, container) and FMPy.
 integration = ["pytest", "packaging", "fmu-manipulation-toolbox>=2.1a1", "fmpy"]   # 2.1a1: checks of LS-BUS
+# Import of the network databases (fmu-bus-import, Import of the GUI): DBC (canmatrix), LDF (ldfparser), ARXML
+# (autosar-data: 0.12 is the last version for Python 3.10, and has the API the import uses); FIBEX is read with the
+# standard library.
+import = ["canmatrix>=1.0", "ldfparser>=0.20", "autosar-data>=0.12"]
+# Quality tools: Python linting and typing, static analysis of the runtime (clang-tidy), coverage.
+lint = ["ruff", "mypy", "types-jsonschema", "clang-tidy", "gcovr", "pytest-cov"]
 # User documentation (mkdocs build).
-docs = ["mkdocs>=1.6", "mkdocs-material>=9.5"]
+docs = ["mkdocs>=1.6", "mkdocs-material>=9.5", "mkdocstrings[python]>=0.26"]
 
 [project.scripts]
 fmu-bus = "fmu_bus.cli:main"
+fmu-bus-import = "fmu_bus.importer.cli:main"
 
 [project.gui-scripts]
 fmu-bus-gui = "fmu_bus.gui.app:main"
@@ -51,7 +60,7 @@ fmu-bus = "fmu_bus.gui.plugin"
 include = ["fmu_bus*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/generator", "tests/gui", "tests/integration", "tests/tools"]
+testpaths = ["tests/generator", "tests/importer", "tests/gui", "tests/integration", "tests/tools"]
 
 [tool.setuptools.package-data]
 # licenses/: copies of LICENSE.md, COPYING and of the licenses of the headers, embedded in the generated FMUs.
@@ -60,3 +69,21 @@ fmu_bus = ["schema/*.json", "resources/*/*", "icons/*", "licenses/*", "gui/image
 [tool.setuptools_scm]
 # Generated at build time (and by editable installs), read by fmu_bus/__init__.py; not tracked by git.
 version_file = "fmu_bus/_version.py"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, bugbear, pyupgrade.
+select = ["E", "W", "F", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["fmu_bus"]
+
+# The libraries of the import have no types.
+[[tool.mypy.overrides]]
+module = ["canmatrix.*", "ldfparser.*", "autosar_data.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
