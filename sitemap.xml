@@ -2,50 +2,82 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://nl78.github.io/fmu-bus/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://nl78.github.io/fmu-bus/api/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://nl78.github.io/fmu-bus/architecture/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://nl78.github.io/fmu-bus/conformance/</loc>
+         <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://nl78.github.io/fmu-bus/demo/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://nl78.github.io/fmu-bus/description/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://nl78.github.io/fmu-bus/development/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://nl78.github.io/fmu-bus/engines/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://nl78.github.io/fmu-bus/faq/</loc>
+         <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://nl78.github.io/fmu-bus/fmi-interface/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://nl78.github.io/fmu-bus/getting-started/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://nl78.github.io/fmu-bus/gui/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://nl78.github.io/fmu-bus/import/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://nl78.github.io/fmu-bus/integration-guide/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://nl78.github.io/fmu-bus/limitations/</loc>
+         <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://nl78.github.io/fmu-bus/buses/can/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://nl78.github.io/fmu-bus/buses/ethernet/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://nl78.github.io/fmu-bus/buses/flexray/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://nl78.github.io/fmu-bus/buses/ideal/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
     </url>
     <url>
          <loc>https://nl78.github.io/fmu-bus/buses/lin/</loc>
-         <lastmod>2026-12-15</lastmod>
+         <lastmod>2026-12-27</lastmod>
     </url>
 </urlset>
