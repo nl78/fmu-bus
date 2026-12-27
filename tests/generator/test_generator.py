@@ -1,3 +1,4 @@
+import os
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -205,8 +206,9 @@ def test_atomic_write(tmp_path, binaries, monkeypatch):
     assert sorted(path.name for path in tmp_path.iterdir()) == ["Bus.fmu", "resources"]
 
 
+@pytest.mark.skipif(os.name == "nt", reason="no POSIX permissions on Windows: os.stat() gives 0o666 to a writable file")
 def test_permissions_of_the_fmu(tmp_path, binaries):
-    import os
+    """The permissions of a file created by open() (the umask), not the 0600 of the temporary file of mkstemp()."""
     umask = os.umask(0o022)
     try:
         fmu = generate(description(), tmp_path / "Bus.fmu", binaries)
